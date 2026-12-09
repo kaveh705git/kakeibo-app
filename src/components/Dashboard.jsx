@@ -7,21 +7,21 @@ export default function Dashboard({ session }) {
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
+  // تاریخ پیش‌فرض: امروز
+  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
-  
-  // استیت‌های مربوط به گزارش ماهانه
   const [chartData, setChartData] = useState([])
 
-  // تابع برای گرفتن تراکنش‌ها از دیتابیس
   const fetchTransactions = async () => {
     setFetching(true)
     const { data, error } = await supabase
       .from('transactions')
       .select('*')
+      .order('transaction_date', { ascending: false }) // مرتب‌سازی بر اساس تاریخ تراکنش
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -33,32 +33,29 @@ export default function Dashboard({ session }) {
     setFetching(false)
   }
 
-  // تابع برای محاسبه داده‌های نمودار
   const calculateChartData = (data) => {
-    // فقط هزینه‌های همین ماه جاری را جدا می‌کنیم
     const now = new Date()
     const currentMonth = now.getMonth()
     const currentYear = now.getFullYear()
 
+    // فیلتر هزینه‌های همین ماه بر اساس transaction_date
     const currentMonthExpenses = data.filter(tx => {
-      const txDate = new Date(tx.created_at)
+      const txDate = new Date(tx.transaction_date)
       return tx.type === 'expense' && 
              txDate.getMonth() === currentMonth && 
              txDate.getFullYear() === currentYear
     })
 
-    // جمع مبالغ را بر اساس دسته‌بندی محاسبه می‌کنیم
     const totals = currentMonthExpenses.reduce((acc, tx) => {
       acc[tx.category] = (acc[tx.category] || 0) + Number(tx.amount)
       return acc
     }, {})
 
-    // ساخت آرایه برای نمودار
     const chartColors = {
-      survival: '#ef4444', // قرمز
-      optional: '#f59e0b', // نارنجی
-      culture: '#3b82f6',  // آبی
-      extra: '#8b5cf6',    // بنفش
+      survival: '#ef4444',
+      optional: '#f59e0b',
+      culture: '#3b82f6',
+      extra: '#8b5cf6',
     }
 
     const dataForChart = [
@@ -66,7 +63,7 @@ export default function Dashboard({ session }) {
       { name: 'اختیاری', key: 'optional', value: totals.optional || 0, color: chartColors.optional },
       { name: 'فرهنگ', key: 'culture', value: totals.culture || 0, color: chartColors.culture },
       { name: 'اضافی', key: 'extra', value: totals.extra || 0, color: chartColors.extra },
-    ].filter(item => item.value > 0) // فقط دسته‌هایی که هزینه دارند
+    ].filter(item => item.value > 0)
 
     setChartData(dataForChart)
   }
@@ -87,6 +84,7 @@ export default function Dashboard({ session }) {
         type: type,
         category: type === 'expense' ? category : 'extra',
         description: description,
+        transaction_date: transactionDate, // ارسال تاریخ به دیتابیس
       },
     ])
 
@@ -96,6 +94,8 @@ export default function Dashboard({ session }) {
       setMessage('تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
+      // تاریخ رو به امروز برمی‌گردونیم
+      setTransactionDate(new Date().toISOString().split('T')[0])
       fetchTransactions()
     }
     setLoading(false)
@@ -115,10 +115,15 @@ export default function Dashboard({ session }) {
     return names[cat] || cat
   }
 
+  // تابع برای نمایش تاریخ به شمسی
+  const formatDate = (dateString) => {
+    if (!dateString) return ''
+    return new Date(dateString).toLocaleDateString('fa-IR')
+  }
+
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* هدر */}
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <button
@@ -129,10 +134,7 @@ export default function Dashboard({ session }) {
           </button>
         </div>
 
-        {/* بخش بالا: فرم و نمودار کنار هم */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          
-          {/* فرم ثبت تراکنش */}
           <div className="bg-white rounded-2xl shadow-md p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -168,6 +170,19 @@ export default function Dashboard({ session }) {
                   step="0.01"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                   placeholder="مثلاً 50000"
+                />
+              </div>
+
+              {/* فیلد جدید: تاریخ */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
+                <input
+                  type="date"
+                  value={transactionDate}
+                  onChange={(e) => setTransactionDate(e.target.value)}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  dir="ltr"
                 />
               </div>
 
@@ -214,7 +229,6 @@ export default function Dashboard({ session }) {
             )}
           </div>
 
-          {/* نمودار گزارش ماهانه */}
           <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
             <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌های این ماه (کاکیبو)</h2>
             {chartData.length === 0 ? (
@@ -247,7 +261,6 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* لیست تراکنش‌ها */}
         <div className="bg-white rounded-2xl shadow-md p-6">
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های اخیر</h2>
           
@@ -264,7 +277,7 @@ export default function Dashboard({ session }) {
                       {tx.description || 'بدون توضیحات'}
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
-                      {tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'}
+                      {tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}
                     </p>
                   </div>
                   <div className={`font-bold ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
