@@ -10,11 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@daypicker/persian": "^10.0.2",
     "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-datepicker": "^9.1.0",
-    "react-day-picker": "^10.0.2",
+    "react-day-picker": "^9.14.0",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "recharts": "^3.11.3"

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { DayPicker } from '@daypicker/persian'
-import '@daypicker/persian/style.css'
+import { DayPicker } from 'react-day-picker/persian'
+import 'react-day-picker/dist/style.css'
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
