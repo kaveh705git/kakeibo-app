@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { DayPicker } from 'react-day-picker/persian'
 import 'react-day-picker/dist/style.css'
+import CustomCaption from './CustomCaption'
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
@@ -17,6 +18,9 @@ export default function Dashboard({ session }) {
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
+
+  // وضعیت ماه و سال برای هدر تقویم
+  const [calendarMonth, setCalendarMonth] = useState(new Date())
 
   const fetchTransactions = async () => {
     setFetching(true)
@@ -182,7 +186,7 @@ export default function Dashboard({ session }) {
                 />
               </div>
 
-              {/* فیلد تاریخ با تقویم شمسی */}
+              {/* فیلد تاریخ با تقویم شمسی و هدر سفارشی */}
               <div className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
                 <button
@@ -197,14 +201,24 @@ export default function Dashboard({ session }) {
                     <DayPicker
                       mode="single"
                       selected={transactionDate}
+                      month={calendarMonth}
+                      onMonthChange={setCalendarMonth}
                       onSelect={(date) => {
                         if (date) {
                           setTransactionDate(date)
                           setShowCalendar(false)
                         }
                       }}
-                      captionLayout="dropdown"  {
                       dir="rtl"
+                      components={{
+                        Caption: (props) => (
+                          <CustomCaption
+                            displayMonth={props.displayMonth}
+                            onMonthChange={setCalendarMonth}
+                            onYearChange={setCalendarMonth}
+                          />
+                        ),
+                      }}
                     />
                   </div>
                 )}
