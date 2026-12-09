@@ -1,25 +1,16 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import DatePicker from 'react-datepicker'
-import 'react-datepicker/dist/react-datepicker.css'
-import { getDate, getMonth, getYear } from 'date-fns' // برای مدیریت تاریخ
-
-// تنظیمات محلی برای تقویم شمسی
-const months = [
-  "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-  "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
-];
+import { DayPicker } from '@daypicker/persian'
+import '@daypicker/persian/style.css'
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
-  
-  // تاریخ به صورت آبجکت Date (برای تقویم)
   const [transactionDate, setTransactionDate] = useState(new Date())
-  
+  const [showCalendar, setShowCalendar] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -87,12 +78,10 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
-    // تبدیل تاریخ به فرمت YYYY-MM-DD برای دیتابیس
-    // نکته: ما تاریخ را به صورت ISO ذخیره می‌کنیم تا در دیتابیس استاندارد باشد
-    const year = transactionDate.getFullYear();
-    const month = String(transactionDate.getMonth() + 1).padStart(2, '0');
-    const day = String(transactionDate.getDate()).padStart(2, '0');
-    const dbDate = `${year}-${month}-${day}`;
+    const year = transactionDate.getFullYear()
+    const month = String(transactionDate.getMonth() + 1).padStart(2, '0')
+    const day = String(transactionDate.getDate()).padStart(2, '0')
+    const dbDate = `${year}-${month}-${day}`
 
     const { error } = await supabase.from('transactions').insert([
       {
@@ -134,6 +123,11 @@ export default function Dashboard({ session }) {
   const formatDate = (dateString) => {
     if (!dateString) return ''
     return new Date(dateString).toLocaleDateString('fa-IR')
+  }
+
+  const formatDisplayDate = (date) => {
+    if (!date) return ''
+    return date.toLocaleDateString('fa-IR')
   }
 
   return (
@@ -188,17 +182,31 @@ export default function Dashboard({ session }) {
                 />
               </div>
 
-              {/* فیلد جدید: تقویم شمسی */}
-              <div>
+              {/* فیلد تاریخ با تقویم شمسی */}
+              <div className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <DatePicker
-                  selected={transactionDate}
-                  onChange={(date) => setTransactionDate(date)}
-                  dateFormat="yyyy/MM/dd"
-                  locale="fa"
-                  showMonthYearPicker={false}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                />
+                <button
+                  type="button"
+                  onClick={() => setShowCalendar(!showCalendar)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-right bg-white"
+                >
+                  {formatDisplayDate(transactionDate)}
+                </button>
+                {showCalendar && (
+                  <div className="absolute z-10 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2">
+                    <DayPicker
+                      mode="single"
+                      selected={transactionDate}
+                      onSelect={(date) => {
+                        if (date) {
+                          setTransactionDate(date)
+                          setShowCalendar(false)
+                        }
+                      }}
+                      dir="rtl"
+                    />
+                  </div>
+                )}
               </div>
 
               {type === 'expense' && (
