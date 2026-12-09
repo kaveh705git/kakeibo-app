@@ -1,16 +1,16 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import DatePicker from 'react-multi-date-picker'
-import persian from 'react-date-object/calendars/persian'
-import persian_fa from 'react-date-object/locales/persian_fa'
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
-  const [transactionDate, setTransactionDate] = useState(new Date())
+  
+  // تاریخ رو به صورت رشته (YYYY-MM-DD) نگه می‌داریم
+  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0])
+  
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -78,12 +78,6 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
-    // تبدیل تاریخ به فرمت YYYY-MM-DD برای دیتابیس
-    const year = transactionDate.getFullYear()
-    const month = String(transactionDate.getMonth() + 1).padStart(2, '0')
-    const day = String(transactionDate.getDate()).padStart(2, '0')
-    const dbDate = `${year}-${month}-${day}`
-
     const { error } = await supabase.from('transactions').insert([
       {
         user_id: session.user.id,
@@ -91,7 +85,7 @@ export default function Dashboard({ session }) {
         type: type,
         category: type === 'expense' ? category : 'extra',
         description: description,
-        transaction_date: dbDate,
+        transaction_date: transactionDate,
       },
     ])
 
@@ -101,7 +95,7 @@ export default function Dashboard({ session }) {
       setMessage('تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
-      setTransactionDate(new Date())
+      setTransactionDate(new Date().toISOString().split('T')[0])
       fetchTransactions()
     }
     setLoading(false)
@@ -178,20 +172,16 @@ export default function Dashboard({ session }) {
                 />
               </div>
 
-              {/* فیلد تاریخ با تقویم شمسی جدید */}
+              {/* فیلد تاریخ ساده و بومی */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <DatePicker
+                <input
+                  type="date"
                   value={transactionDate}
-                  onChange={(dateObject) => {
-                    // dateObject یک آبجکت مخصوص است، باید به Date تبدیل شود
-                    setTransactionDate(dateObject.toDate())
-                  }}
-                  calendar={persian}
-                  locale={persian_fa}
-                  calendarPosition="bottom-right"
-                  inputClass="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-right"
-                  containerClassName="w-full"
+                  onChange={(e) => setTransactionDate(e.target.value)}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  dir="ltr"
                 />
               </div>
 
