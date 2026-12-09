@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { DayPicker } from 'react-day-picker/persian'
-import 'react-day-picker/dist/style.css'
-import CustomCaption from './CustomCaption'
+import DatePicker from 'react-multi-date-picker'
+import persian from 'react-date-object/calendars/persian'
+import persian_fa from 'react-date-object/locales/persian_fa'
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
@@ -11,16 +11,12 @@ export default function Dashboard({ session }) {
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
   const [transactionDate, setTransactionDate] = useState(new Date())
-  const [showCalendar, setShowCalendar] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
-
-  // وضعیت ماه و سال برای هدر تقویم
-  const [calendarMonth, setCalendarMonth] = useState(new Date())
 
   const fetchTransactions = async () => {
     setFetching(true)
@@ -82,6 +78,7 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
+    // تبدیل تاریخ به فرمت YYYY-MM-DD برای دیتابیس
     const year = transactionDate.getFullYear()
     const month = String(transactionDate.getMonth() + 1).padStart(2, '0')
     const day = String(transactionDate.getDate()).padStart(2, '0')
@@ -127,11 +124,6 @@ export default function Dashboard({ session }) {
   const formatDate = (dateString) => {
     if (!dateString) return ''
     return new Date(dateString).toLocaleDateString('fa-IR')
-  }
-
-  const formatDisplayDate = (date) => {
-    if (!date) return ''
-    return date.toLocaleDateString('fa-IR')
   }
 
   return (
@@ -186,42 +178,21 @@ export default function Dashboard({ session }) {
                 />
               </div>
 
-              {/* فیلد تاریخ با تقویم شمسی و هدر سفارشی */}
-              <div className="relative">
+              {/* فیلد تاریخ با تقویم شمسی جدید */}
+              <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <button
-                  type="button"
-                  onClick={() => setShowCalendar(!showCalendar)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-right bg-white"
-                >
-                  {formatDisplayDate(transactionDate)}
-                </button>
-                {showCalendar && (
-                  <div className="absolute z-10 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2">
-                    <DayPicker
-                      mode="single"
-                      selected={transactionDate}
-                      month={calendarMonth}
-                      onMonthChange={setCalendarMonth}
-                      onSelect={(date) => {
-                        if (date) {
-                          setTransactionDate(date)
-                          setShowCalendar(false)
-                        }
-                      }}
-                      dir="rtl"
-                      components={{
-                        Caption: (props) => (
-                          <CustomCaption
-                            displayMonth={props.displayMonth}
-                            onMonthChange={setCalendarMonth}
-                            onYearChange={setCalendarMonth}
-                          />
-                        ),
-                      }}
-                    />
-                  </div>
-                )}
+                <DatePicker
+                  value={transactionDate}
+                  onChange={(dateObject) => {
+                    // dateObject یک آبجکت مخصوص است، باید به Date تبدیل شود
+                    setTransactionDate(dateObject.toDate())
+                  }}
+                  calendar={persian}
+                  locale={persian_fa}
+                  calendarPosition="bottom-right"
+                  inputClass="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-right"
+                  containerClassName="w-full"
+                />
               </div>
 
               {type === 'expense' && (
