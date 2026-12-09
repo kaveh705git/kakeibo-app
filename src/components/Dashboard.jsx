@@ -203,6 +203,7 @@ export default function Dashboard({ session }) {
                           setShowCalendar(false)
                         }
                       }}
+                      captionLayout="dropdown"  {
                       dir="rtl"
                     />
                   </div>
