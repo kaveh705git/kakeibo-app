@@ -70,9 +70,18 @@ export default function Dashboard({ session }) {
   }
 
   const calculateFinancials = (data) => {
-    const now = new Date()
-    const currentMonth = now.getMonth()
-    const currentYear = now.getFullYear()
+    // اگر تراکنشی وجود نداشت، همه چیز صفر باشد
+    if (!data || data.length === 0) {
+      setMonthlySummary({ income: 0, expense: 0, saving: 0 })
+      setChartData([])
+      return
+    }
+
+    // پیدا کردن جدیدترین تاریخ تراکنش برای تعیین "ماه جاری"
+    const dates = data.map(tx => new Date(tx.transaction_date).getTime())
+    const latestDate = new Date(Math.max(...dates))
+    const latestMonth = latestDate.getMonth()
+    const latestYear = latestDate.getFullYear()
 
     let monthIncome = 0
     let monthExpense = 0
@@ -80,7 +89,8 @@ export default function Dashboard({ session }) {
 
     data.forEach(tx => {
       const txDate = new Date(tx.transaction_date)
-      if (txDate.getMonth() === currentMonth && txDate.getFullYear() === currentYear) {
+      // فقط تراکنش‌های جدیدترین ماهی که ثبت شده را حساب کن
+      if (txDate.getMonth() === latestMonth && txDate.getFullYear() === latestYear) {
         if (tx.type === 'income') {
           monthIncome += Number(tx.amount)
         } else {
@@ -108,7 +118,6 @@ export default function Dashboard({ session }) {
 
     setChartData(dataForChart)
   }
-
   useEffect(() => {
     const today = new Date()
     setJalaliYear(today.getFullYear() - 621) 
