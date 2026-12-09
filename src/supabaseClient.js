@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-// ⚠️ این دو مقدار را باید از داشبورد Supabase خودت کپی کنی
-const supabaseUrl = 'https://bsadyvetpcrnevspvojm.supabase.co'
-const supabaseAnonKey = 'sb_publishable_cuzN0stcX72L5jU_ls_KKQ_gzY0u-Fx'
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
