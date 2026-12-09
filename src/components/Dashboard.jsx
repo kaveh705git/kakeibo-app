@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
+// لیست ماه‌های شمسی
 const months = [
   "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
@@ -13,6 +14,7 @@ export default function Dashboard({ session }) {
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
   
+  // تاریخ شمسی
   const [jalaliYear, setJalaliYear] = useState(1403)
   const [jalaliMonth, setJalaliMonth] = useState(9)
   const [jalaliDay, setJalaliDay] = useState(1)
@@ -24,9 +26,10 @@ export default function Dashboard({ session }) {
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
   
-  // استیت جدید برای خلاصه مالی ماهانه
+  // خلاصه مالی ماهانه
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
+  // تابع تبدیل تاریخ شمسی به میلادی
   const jalaliToGregorian = (jy, jm, jd) => {
     let gy = jy <= 979 ? 621 : 1600
     jy = jy <= 979 ? jy : jy - 979
@@ -77,7 +80,6 @@ export default function Dashboard({ session }) {
 
     data.forEach(tx => {
       const txDate = new Date(tx.transaction_date)
-      // فقط تراکنش‌های همین ماه جاری
       if (txDate.getMonth() === currentMonth && txDate.getFullYear() === currentYear) {
         if (tx.type === 'income') {
           monthIncome += Number(tx.amount)
@@ -88,14 +90,12 @@ export default function Dashboard({ session }) {
       }
     })
 
-    // ذخیره خلاصه مالی
     setMonthlySummary({
       income: monthIncome,
       expense: monthExpense,
       saving: monthIncome - monthExpense
     })
 
-    // آماده‌سازی داده برای نمودار دایره‌ای
     const chartColors = {
       survival: '#ef4444', optional: '#f59e0b', culture: '#3b82f6', extra: '#8b5cf6',
     }
@@ -148,6 +148,20 @@ export default function Dashboard({ session }) {
     setLoading(false)
   }
 
+  // تابع جدید: دانلود بکاپ
+  const handleBackup = () => {
+    const dataStr = JSON.stringify(transactions, null, 2)
+    const blob = new Blob([dataStr], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
   }
@@ -165,13 +179,27 @@ export default function Dashboard({ session }) {
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
+        {/* هدر با دکمه‌های جدید */}
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
-          <button onClick={handleLogout} className="text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition">خروج</button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleBackup}
+              className="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-lg transition"
+            >
+              دانلود بکاپ
+            </button>
+            <button
+              onClick={handleLogout}
+              className="text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition"
+            >
+              خروج
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          {/* فرم */}
+          {/* فرم ثبت */}
           <div className="bg-white rounded-2xl shadow-md p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -218,7 +246,7 @@ export default function Dashboard({ session }) {
           </div>
 
           <div className="space-y-6">
-            {/* کارت خلاصه مالی (جدید) */}
+            {/* خلاصه مالی */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت این ماه</h2>
               <div className="grid grid-cols-1 gap-3">
