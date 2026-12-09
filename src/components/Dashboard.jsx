@@ -301,8 +301,12 @@ export default function Dashboard({ session }) {
                     <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
                     <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
                   </div>
-                  <div className={`font-bold ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
-                    {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
+                                    <div 
+                    dir="ltr" 
+                    className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}
+                  >
+                    {tx.type === 'expense' ? '-' : '+'}
+                    {Number(tx.amount).toLocaleString('fa-IR')} تومان
                   </div>
                 </li>
               ))}
