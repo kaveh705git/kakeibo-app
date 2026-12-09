@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import DatePicker from 'react-multi-date-picker'
-import persian from 'react-date-object/calendars/persian'
-import persian_fa from 'react-date-object/locales/persian_fa'
+
+// لیست ماه‌های شمسی
+const months = [
+  "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+  "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+]
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
@@ -11,7 +14,10 @@ export default function Dashboard({ session }) {
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
   
-  const [transactionDate, setTransactionDate] = useState(new Date())
+  // تاریخ شمسی
+  const [jalaliYear, setJalaliYear] = useState(1403)
+  const [jalaliMonth, setJalaliMonth] = useState(9)
+  const [jalaliDay, setJalaliDay] = useState(1)
   
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -19,6 +25,43 @@ export default function Dashboard({ session }) {
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
+
+  // تابع تبدیل تاریخ شمسی به میلادی
+  const jalaliToGregorian = (jy, jm, jd) => {
+    let gy = jy <= 979 ? 621 : 1600
+    jy = jy <= 979 ? jy : jy - 979
+    let gm = jm - 1
+    let gd = jd - 1
+    
+    let j_day_no = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4)
+    for (let i = 0; i < jm - 1; i++) {
+      j_day_no += [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29][i]
+    }
+    j_day_no += jd - 1
+    
+    let g_day_no = 365 * (gy - 1) + Math.floor((gy - 1) / 4) - Math.floor((gy - 1) / 100) + Math.floor((gy - 1) / 400) + j_day_no
+    
+    let gy2 = 1
+    let gd2 = 1
+    let gm2 = 1
+    
+    let days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    if ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0) {
+      days[1] = 29
+    }
+    
+    let temp = g_day_no
+    for (let i = 0; i < 12; i++) {
+      if (temp <= days[i]) {
+        gm2 = i + 1
+        gd2 = temp
+        break
+      }
+      temp -= days[i]
+    }
+    
+    return new Date(gy, gm2 - 1, gd2)
+  }
 
   const fetchTransactions = async () => {
     setFetching(true)
@@ -72,6 +115,9 @@ export default function Dashboard({ session }) {
   }
 
   useEffect(() => {
+    // تنظیم تاریخ به امروز
+    const today = new Date()
+    setJalaliYear(today.getFullYear() - 621) // تقریب
     fetchTransactions()
   }, [])
 
@@ -80,10 +126,10 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
-    // تبدیل تاریخ به فرمت YYYY-MM-DD برای دیتابیس
-    const year = transactionDate.getFullYear()
-    const month = String(transactionDate.getMonth() + 1).padStart(2, '0')
-    const day = String(transactionDate.getDate()).padStart(2, '0')
+    const gregorianDate = jalaliToGregorian(jalaliYear, jalaliMonth, jalaliDay)
+    const year = gregorianDate.getFullYear()
+    const month = String(gregorianDate.getMonth() + 1).padStart(2, '0')
+    const day = String(gregorianDate.getDate()).padStart(2, '0')
     const dbDate = `${year}-${month}-${day}`
 
     const { error } = await supabase.from('transactions').insert([
@@ -103,7 +149,6 @@ export default function Dashboard({ session }) {
       setMessage('تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
-      setTransactionDate(new Date())
       fetchTransactions()
     }
     setLoading(false)
@@ -180,20 +225,38 @@ export default function Dashboard({ session }) {
                 />
               </div>
 
-              {/* فیلد تاریخ با تقویم شمسی و منوی کشویی */}
+              {/* تقویم شمسی با لیست کشویی */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <DatePicker
-                  value={transactionDate}
-                  onChange={(dateObject) => {
-                    setTransactionDate(dateObject.toDate())
-                  }}
-                  calendar={persian}
-                  locale={persian_fa}
-                  calendarPosition="bottom-right"
-                  inputClass="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-right"
-                  containerClassName="w-full"
-                />
+                <div className="flex gap-2">
+                  <select
+                    value={jalaliDay}
+                    onChange={(e) => setJalaliDay(parseInt(e.target.value))}
+                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={jalaliMonth}
+                    onChange={(e) => setJalaliMonth(parseInt(e.target.value))}
+                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    {months.map((m, i) => (
+                      <option key={i} value={i + 1}>{m}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={jalaliYear}
+                    onChange={(e) => setJalaliYear(parseInt(e.target.value))}
+                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {type === 'expense' && (
