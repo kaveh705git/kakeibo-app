@@ -1,14 +1,25 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
+import { getDate, getMonth, getYear } from 'date-fns' // برای مدیریت تاریخ
+
+// تنظیمات محلی برای تقویم شمسی
+const months = [
+  "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+  "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+];
 
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
-  // تاریخ پیش‌فرض: امروز
-  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0])
+  
+  // تاریخ به صورت آبجکت Date (برای تقویم)
+  const [transactionDate, setTransactionDate] = useState(new Date())
+  
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -21,7 +32,7 @@ export default function Dashboard({ session }) {
     const { data, error } = await supabase
       .from('transactions')
       .select('*')
-      .order('transaction_date', { ascending: false }) // مرتب‌سازی بر اساس تاریخ تراکنش
+      .order('transaction_date', { ascending: false })
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -38,7 +49,6 @@ export default function Dashboard({ session }) {
     const currentMonth = now.getMonth()
     const currentYear = now.getFullYear()
 
-    // فیلتر هزینه‌های همین ماه بر اساس transaction_date
     const currentMonthExpenses = data.filter(tx => {
       const txDate = new Date(tx.transaction_date)
       return tx.type === 'expense' && 
@@ -77,6 +87,13 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
+    // تبدیل تاریخ به فرمت YYYY-MM-DD برای دیتابیس
+    // نکته: ما تاریخ را به صورت ISO ذخیره می‌کنیم تا در دیتابیس استاندارد باشد
+    const year = transactionDate.getFullYear();
+    const month = String(transactionDate.getMonth() + 1).padStart(2, '0');
+    const day = String(transactionDate.getDate()).padStart(2, '0');
+    const dbDate = `${year}-${month}-${day}`;
+
     const { error } = await supabase.from('transactions').insert([
       {
         user_id: session.user.id,
@@ -84,7 +101,7 @@ export default function Dashboard({ session }) {
         type: type,
         category: type === 'expense' ? category : 'extra',
         description: description,
-        transaction_date: transactionDate, // ارسال تاریخ به دیتابیس
+        transaction_date: dbDate,
       },
     ])
 
@@ -94,8 +111,7 @@ export default function Dashboard({ session }) {
       setMessage('تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
-      // تاریخ رو به امروز برمی‌گردونیم
-      setTransactionDate(new Date().toISOString().split('T')[0])
+      setTransactionDate(new Date())
       fetchTransactions()
     }
     setLoading(false)
@@ -115,7 +131,6 @@ export default function Dashboard({ session }) {
     return names[cat] || cat
   }
 
-  // تابع برای نمایش تاریخ به شمسی
   const formatDate = (dateString) => {
     if (!dateString) return ''
     return new Date(dateString).toLocaleDateString('fa-IR')
@@ -173,16 +188,16 @@ export default function Dashboard({ session }) {
                 />
               </div>
 
-              {/* فیلد جدید: تاریخ */}
+              {/* فیلد جدید: تقویم شمسی */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <input
-                  type="date"
-                  value={transactionDate}
-                  onChange={(e) => setTransactionDate(e.target.value)}
-                  required
+                <DatePicker
+                  selected={transactionDate}
+                  onChange={(date) => setTransactionDate(date)}
+                  dateFormat="yyyy/MM/dd"
+                  locale="fa"
+                  showMonthYearPicker={false}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  dir="ltr"
                 />
               </div>
 
