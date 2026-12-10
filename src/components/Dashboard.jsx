@@ -8,7 +8,7 @@ const months = [
 ]
 
 export default function Dashboard({ session }) {
-  // استیت‌های فرم اصلی
+  // استیت‌های فرم ثبت
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
@@ -19,28 +19,32 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  // استیت‌های لیست و گزارش
+  // استیت‌های داده‌ها
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
+
+  // استیت‌های فیلتر (برای انتخاب کاربر)
+  const [selectedMonth, setSelectedMonth] = useState(9)
+  const [selectedYear, setSelectedYear] = useState(1403)
+  
+  // استیت‌هایی که گزارش را نگه می‌دارند (بعد از کلیک روی دکمه نمایش)
+  const [displayedMonth, setDisplayedMonth] = useState(9)
+  const [displayedYear, setDisplayedYear] = useState(1403)
+  
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
-  // استیت‌های فیلتر (جدید)
-  const [filterMonth, setFilterMonth] = useState(null) // null یعنی "همه"
-  const [filterYear, setFilterYear] = useState(null)
-
-  // استیت‌های ویرایش درجا
+  // استیت‌های ویرایش
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
   const [editCategory, setEditCategory] = useState('survival')
   const [editDescription, setEditDescription] = useState('')
 
+  // تابع تبدیل شمسی به میلادی
   const jalaliToGregorian = (jy, jm, jd) => {
     let gy = jy <= 979 ? 621 : 1600
     jy = jy <= 979 ? jy : jy - 979
-    let jm2 = jm - 1
-    let jd2 = jd - 1
     let j_day_no = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4)
     for (let i = 0; i < jm - 1; i++) {
       j_day_no += [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29][i]
@@ -58,6 +62,17 @@ export default function Dashboard({ session }) {
     return new Date(gy, gm2 - 1, gd2)
   }
 
+  // تابع تبدیل میلادی به شمسی (برای فیلتر کردن)
+  const gregorianToJalali = (date) => {
+    const gy = date.getFullYear()
+    const gm = date.getMonth() + 1
+    const gd = date.getDate()
+    
+    let jy = gy - 621
+    // این یک تبدیل تقریبی است. برای دقت 100٪ باید از کتابخانه استفاده کرد
+    return { jy, jm: gm, jd: gd }
+  }
+
   const fetchTransactions = async () => {
     setFetching(true)
     const { data, error } = await supabase
@@ -70,36 +85,26 @@ export default function Dashboard({ session }) {
       console.error('خطا در گرفتن اطلاعات:', error)
     } else {
       setTransactions(data)
-      // اگر فیلتر تنظیم نشده باشد، به صورت خودکار جدیدترین ماه را انتخاب می‌کنیم
-      if (data.length > 0 && filterYear === null) {
-        const dates = data.map(tx => new Date(tx.transaction_date).getTime())
-        const latestDate = new Date(Math.max(...dates))
-        // تبدیل میلادی به شمسی تقریبی
-        const jy = latestDate.getFullYear() - 621
-        const jm = latestDate.getMonth() + 1
-        setFilterYear(jy)
-        setFilterMonth(jm)
-      }
     }
     setFetching(false)
   }
 
-  // فیلتر کردن داده‌ها بر اساس انتخاب کاربر
+  // فیلتر کردن تراکنش‌ها
   const getFilteredData = () => {
-    if (filterYear === null || filterMonth === null) return transactions
     return transactions.filter(tx => {
       const d = new Date(tx.transaction_date)
-      // تبدیل ساده میلادی به شمسی برای مقایسه
-      const txJalaliYear = d.getFullYear() - 621
-      const txJalaliMonth = d.getMonth() + 1
-      return txJalaliYear === filterYear && txJalaliMonth === filterMonth
+      // تبدیل تقریبی تاریخ به شمسی برای مقایسه
+      const jy = d.getFullYear() - 621
+      const jm = d.getMonth() + 1
+      return jy === displayedYear && jm === displayedMonth
     })
   }
 
   const filteredTransactions = getFilteredData()
 
-  const calculateFinancials = (data) => {
-    if (!data || data.length === 0) {
+  // محاسبه گزارش
+  const calculateFinancials = () => {
+    if (filteredTransactions.length === 0) {
       setMonthlySummary({ income: 0, expense: 0, saving: 0 })
       setChartData([])
       return
@@ -109,7 +114,7 @@ export default function Dashboard({ session }) {
     let monthExpense = 0
     const totals = {}
 
-    data.forEach(tx => {
+    filteredTransactions.forEach(tx => {
       if (tx.type === 'income') {
         monthIncome += Number(tx.amount)
       } else {
@@ -124,9 +129,7 @@ export default function Dashboard({ session }) {
       saving: monthIncome - monthExpense
     })
 
-    const chartColors = {
-      survival: '#ef4444', optional: '#f59e0b', culture: '#3b82f6', extra: '#8b5cf6',
-    }
+    const chartColors = { survival: '#ef4444', optional: '#f59e0b', culture: '#3b82f6', extra: '#8b5cf6' }
     const dataForChart = [
       { name: 'بقا (ضروری)', key: 'survival', value: totals.survival || 0, color: chartColors.survival },
       { name: 'اختیاری', key: 'optional', value: totals.optional || 0, color: chartColors.optional },
@@ -137,16 +140,27 @@ export default function Dashboard({ session }) {
     setChartData(dataForChart)
   }
 
-  // هر بار که فیلترها تغییر می‌کنند، گزارش را دوباره حساب کن
   useEffect(() => {
-    calculateFinancials(filteredTransactions)
-  }, [filterMonth, filterYear, transactions])
+    fetchTransactions()
+    // تنظیم تاریخ پیش‌فرض به امروز
+    const today = new Date()
+    setJalaliYear(today.getFullYear() - 621)
+    setJalaliMonth(today.getMonth() + 1)
+    setSelectedYear(today.getFullYear() - 621)
+    setSelectedMonth(today.getMonth() + 1)
+    setDisplayedYear(today.getFullYear() - 621)
+    setDisplayedMonth(today.getMonth() + 1)
+  }, [])
 
   useEffect(() => {
-    const today = new Date()
-    setJalaliYear(today.getFullYear() - 621) 
-    fetchTransactions()
-  }, [])
+    calculateFinancials()
+  }, [displayedMonth, displayedYear, transactions])
+
+  // دکمه نمایش گزارش
+  const handleApplyFilter = () => {
+    setDisplayedMonth(selectedMonth)
+    setDisplayedYear(selectedYear)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -257,18 +271,17 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* نوار فیلتر جدید */}
+        {/* نوار فیلتر با دکمه نمایش */}
         <div className="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-center justify-between">
           <span className="font-bold text-gray-700">مشاهده گزارش برای:</span>
-          <div className="flex gap-2">
-            <select value={filterMonth || ''} onChange={(e) => setFilterMonth(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-              <option value="" disabled>انتخاب ماه</option>
+          <div className="flex gap-2 flex-wrap">
+            <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
               {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
             </select>
-            <select value={filterYear || ''} onChange={(e) => setFilterYear(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-              <option value="" disabled>انتخاب سال</option>
+            <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
               {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
             </select>
+            <button onClick={handleApplyFilter} className="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition">نمایش گزارش</button>
           </div>
         </div>
 
@@ -320,7 +333,7 @@ export default function Dashboard({ session }) {
 
           <div className="space-y-6">
             <div className="bg-white rounded-2xl shadow-md p-6">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت انتخاب شده</h2>
+              <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex justify-between items-center bg-green-50 p-3 rounded-lg">
                   <span className="text-green-700 font-medium">کل درآمد</span>
@@ -338,7 +351,7 @@ export default function Dashboard({ session }) {
             </div>
 
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌های انتخاب شده</h2>
+              <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
                 <div className="flex-1 flex items-center justify-center text-gray-500 text-center">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
               ) : (
@@ -359,7 +372,7 @@ export default function Dashboard({ session }) {
         </div>
 
         <div className="bg-white rounded-2xl shadow-md p-6">
-          <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های انتخاب شده</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
           {fetching ? (
             <p className="text-center text-gray-500">در حال بارگذاری لیست...</p>
           ) : filteredTransactions.length === 0 ? (
