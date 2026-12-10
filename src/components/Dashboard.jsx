@@ -11,6 +11,63 @@ const months = [
 const persianNumbers = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
+// کامپوننت جداگانه برای کارت هدف (برای جلوگیری از بسته شدن کیبورد)
+const GoalCardContent = ({ 
+  isEditingGoal, setIsEditingGoal, 
+  savingGoal, goalInput, handleGoalInputChange, 
+  handleSaveGoal, goalProgress, monthlySummary, 
+  goalRemaining 
+}) => (
+  <>
+    <div className="flex justify-between items-center mb-4">
+      <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
+      {!isEditingGoal && (
+        <button onClick={() => { setGoalInput(savingGoal > 0 ? savingGoal.toLocaleString('fa-IR') : ''); setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
+          {savingGoal > 0 ? 'ویرایش' : 'تعیین هدف'}
+        </button>
+      )}
+    </div>
+    
+    {isEditingGoal ? (
+      <div className="flex flex-col gap-2">
+        <input 
+          type="text" 
+          value={goalInput} 
+          onChange={handleGoalInputChange} 
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" 
+          placeholder="مثلاً ۵,۰۰۰,۰۰۰" 
+          dir="ltr" 
+        />
+        <div className="flex gap-2">
+          <button onClick={handleSaveGoal} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
+          <button onClick={() => setIsEditingGoal(false)} className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
+        </div>
+      </div>
+    ) : savingGoal > 0 ? (
+      <div>
+        <div className="flex justify-between text-sm mb-2">
+          <span className="text-gray-600">پیشرفت</span>
+          <span className="font-bold text-blue-600">{goalProgress.toFixed(0)}%</span>
+        </div>
+        <div className="w-full bg-gray-200 rounded-full h-4 mb-3">
+          <div className="bg-blue-600 h-4 rounded-full transition-all duration-500" style={{ width: `${goalProgress}%` }}></div>
+        </div>
+        <div className="flex justify-between text-xs text-gray-500">
+          <span>پس‌انداز فعلی: {monthlySummary.saving.toLocaleString('fa-IR')} تومان</span>
+          <span>هدف: {savingGoal.toLocaleString('fa-IR')} تومان</span>
+        </div>
+        {goalProgress >= 100 ? (
+          <p className="mt-2 text-xs text-green-600 font-bold">🎉 تبریک! به هدف پس‌انداز این ماه رسیدی!</p>
+        ) : (
+          <p className="mt-2 text-xs text-gray-500">برای رسیدن به هدف، {goalRemaining.toLocaleString('fa-IR')} تومان دیگر نیاز داری.</p>
+        )}
+      </div>
+    ) : (
+      <p className="text-sm text-gray-500">هنوز هدفی برای این ماه تعیین نکرده‌اید.</p>
+    )}
+  </>
+)
+
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
@@ -462,76 +519,13 @@ export default function Dashboard({ session }) {
   const goalProgress = savingGoal > 0 ? Math.min(100, Math.max(0, (monthlySummary.saving / savingGoal) * 100)) : 0
   const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
   
-  // خواندن نام کاربر از session
   const userName = session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'کاربر'
-
-  const GoalCardContent = () => (
-    <>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
-        {!isEditingGoal && (
-          <button onClick={() => { setGoalInput(savingGoal > 0 ? savingGoal.toLocaleString('fa-IR') : ''); setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
-            {savingGoal > 0 ? 'ویرایش' : 'تعیین هدف'}
-          </button>
-        )}
-      </div>
-      
-      {isEditingGoal ? (
-        <div className="flex flex-col gap-2">
-          <input 
-            type="text" 
-            value={goalInput} 
-            onChange={handleGoalInputChange} 
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" 
-            placeholder="مثلاً ۵,۰۰۰,۰۰۰" 
-            dir="ltr" 
-          />
-          <div className="flex gap-2">
-            <button 
-              onClick={handleSaveGoal} 
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
-            >
-              ذخیره
-            </button>
-            <button 
-              onClick={() => setIsEditingGoal(false)} 
-              className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm transition"
-            >
-              لغو
-            </button>
-          </div>
-        </div>
-      ) : savingGoal > 0 ? (
-        <div>
-          <div className="flex justify-between text-sm mb-2">
-            <span className="text-gray-600">پیشرفت</span>
-            <span className="font-bold text-blue-600">{goalProgress.toFixed(0)}%</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-4 mb-3">
-            <div className="bg-blue-600 h-4 rounded-full transition-all duration-500" style={{ width: `${goalProgress}%` }}></div>
-          </div>
-          <div className="flex justify-between text-xs text-gray-500">
-            <span>پس‌انداز فعلی: {monthlySummary.saving.toLocaleString('fa-IR')} تومان</span>
-            <span>هدف: {savingGoal.toLocaleString('fa-IR')} تومان</span>
-          </div>
-          {goalProgress >= 100 ? (
-            <p className="mt-2 text-xs text-green-600 font-bold">🎉 تبریک! به هدف پس‌انداز این ماه رسیدی!</p>
-          ) : (
-            <p className="mt-2 text-xs text-gray-500">برای رسیدن به هدف، {goalRemaining.toLocaleString('fa-IR')} تومان دیگر نیاز داری.</p>
-          )}
-        </div>
-      ) : (
-        <p className="text-sm text-gray-500">هنوز هدفی برای این ماه تعیین نکرده‌اید.</p>
-      )}
-    </>
-  )
 
   return (
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
         
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
-          {/* هدر با نام کاربر */}
           <h1 className="text-xl font-bold text-gray-800">
             داشبورد مالی {userName ? `- ${userName}` : ''}
           </h1>
@@ -631,7 +625,17 @@ export default function Dashboard({ session }) {
             </div>
 
             <div className="bg-white rounded-2xl shadow-md p-6 hidden md:block">
-              <GoalCardContent />
+              <GoalCardContent 
+                isEditingGoal={isEditingGoal}
+                setIsEditingGoal={setIsEditingGoal}
+                savingGoal={savingGoal}
+                goalInput={goalInput}
+                handleGoalInputChange={handleGoalInputChange}
+                handleSaveGoal={handleSaveGoal}
+                goalProgress={goalProgress}
+                monthlySummary={monthlySummary}
+                goalRemaining={goalRemaining}
+              />
             </div>
 
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
@@ -769,7 +773,17 @@ export default function Dashboard({ session }) {
             <button onClick={() => setShowGoalModal(false)} className="absolute top-3 left-3 text-gray-400 hover:text-gray-600">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
-            <GoalCardContent />
+            <GoalCardContent 
+              isEditingGoal={isEditingGoal}
+              setIsEditingGoal={setIsEditingGoal}
+              savingGoal={savingGoal}
+              goalInput={goalInput}
+              handleGoalInputChange={handleGoalInputChange}
+              handleSaveGoal={handleSaveGoal}
+              goalProgress={goalProgress}
+              monthlySummary={monthlySummary}
+              goalRemaining={goalRemaining}
+            />
           </div>
         </div>
       )}
