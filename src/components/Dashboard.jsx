@@ -9,7 +9,6 @@ const months = [
 ]
 
 export default function Dashboard({ session }) {
-  // استیت‌های فرم ثبت
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
@@ -20,11 +19,9 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  // استیت‌های داده‌ها
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
 
-  // استیت‌های فیلتر
   const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(1403)
   const [displayedMonth, setDisplayedMonth] = useState(9)
@@ -33,15 +30,13 @@ export default function Dashboard({ session }) {
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
-  // استیت‌های ویرایش
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
   const [editCategory, setEditCategory] = useState('survival')
   const [editDescription, setEditDescription] = useState('')
 
-  // استیت جدید: تب فعال برای موبایل
-  const [activeTab, setActiveTab] = useState('form') // 'form' | 'report' | 'transactions'
+  const [activeTab, setActiveTab] = useState('form')
 
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
@@ -57,11 +52,16 @@ export default function Dashboard({ session }) {
     return Number(englishValue).toLocaleString('fa-IR')
   }
 
+  // تابع اصلاح شده برای تبدیل دقیق اعداد فارسی و کاما به عدد انگلیسی
   const parsePersianNumber = (str) => {
     if (!str) return 0
     const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
     const englishDigits = '0123456789'
-    return Number(str.toString().replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)]).replace(/,/g, ''))
+    // حذف کاماها و تبدیل اعداد فارسی به انگلیسی
+    const cleanStr = str
+      .replace(/,/g, '') 
+      .replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)]);
+    return Number(cleanStr);
   }
 
   const fetchTransactions = async () => {
@@ -278,10 +278,10 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* بدنه اصلی: در دسکتاپ گرید دو ستونی، در موبایل بر اساس تب */}
+        {/* بدنه اصلی */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           
-          {/* ستون اول: فرم ثبت (در موبایل فقط وقتی تب فرم فعال است) */}
+          {/* فرم ثبت */}
           <div className={`${activeTab === 'form' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -335,10 +335,8 @@ export default function Dashboard({ session }) {
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
-          {/* ستون دوم: فیلتر، خلاصه، نمودار (در موبایل فقط وقتی تب گزارش فعال است) */}
+          {/* فیلتر و گزارش */}
           <div className={`${activeTab === 'report' ? 'block' : 'hidden'} md:block space-y-6`}>
-            
-            {/* نوار فیلتر */}
             <div className="bg-white p-4 rounded-xl shadow-sm">
               <div className="flex flex-col gap-3">
                 <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
@@ -354,7 +352,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* خلاصه وضعیت */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
@@ -373,7 +370,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* نمودار */}
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
@@ -395,7 +391,7 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* لیست تراکنش‌ها (در موبایل فقط وقتی تب تراکنش‌ها فعال است) */}
+        {/* لیست تراکنش‌ها */}
         <div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
           {fetching ? (
@@ -470,7 +466,7 @@ export default function Dashboard({ session }) {
         </div>
       </div>
 
-      {/* منوی شیشه‌ای پایین صفحه (فقط در موبایل) */}
+      {/* منوی شیشه‌ای پایین صفحه */}
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden p-4">
         <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
           
