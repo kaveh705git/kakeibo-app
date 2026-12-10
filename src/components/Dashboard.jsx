@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { toJalaali } from 'jalaali-js'
+import { toJalaali, toGregorian } from 'jalaali-js'
 
 const months = [
   "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -27,7 +27,6 @@ export default function Dashboard({ session }) {
   // استیت‌های فیلتر
   const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(1403)
-  
   const [displayedMonth, setDisplayedMonth] = useState(9)
   const [displayedYear, setDisplayedYear] = useState(1403)
   
@@ -42,14 +41,10 @@ export default function Dashboard({ session }) {
   const [editDescription, setEditDescription] = useState('')
 
   // تبدیل شمسی به میلادی برای ثبت
-  const jalaliToGregorian = (jy, jm, jd) => {
-    // استفاده از کتابخانه jalaali-js
+  const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
     return new Date(g.gy, g.gm - 1, g.gd)
   }
-
-  // ایمپورت تابع toGregorian از کتابخانه
-  const { toGregorian } = require('jalaali-js')
 
   const fetchTransactions = async () => {
     setFetching(true)
@@ -67,11 +62,10 @@ export default function Dashboard({ session }) {
     setFetching(false)
   }
 
-  // فیلتر کردن تراکنش‌ها بر اساس تاریخ شمسی دقیق
+  // فیلتر کردن تراکنش‌ها بر اساس تاریخ شمسی
   const getFilteredData = () => {
     return transactions.filter(tx => {
       const d = new Date(tx.transaction_date)
-      // تبدیل تاریخ میلادی به شمسی با دقت
       const j = toJalaali(d.getFullYear(), d.getMonth() + 1, d.getDate())
       return j.jy === displayedYear && j.jm === displayedMonth
     })
@@ -143,7 +137,7 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
-    const gregorianDate = jalaliToGregorian(jalaliYear, jalaliMonth, jalaliDay)
+    const gregorianDate = jalaliToGregorianDate(jalaliYear, jalaliMonth, jalaliDay)
     const year = gregorianDate.getFullYear()
     const month = String(gregorianDate.getMonth() + 1).padStart(2, '0')
     const day = String(gregorianDate.getDate()).padStart(2, '0')
@@ -240,15 +234,15 @@ export default function Dashboard({ session }) {
     <div className="min-h-screen bg-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         {/* هدر */}
-        <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
-          <div className="flex gap-2">
-            <button onClick={handleBackup} className="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-lg transition">دانلود بکاپ</button>
-            <button onClick={handleLogout} className="text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition">خروج</button>
+          <div className="flex gap-2 w-full sm:w-auto">
+            <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-lg transition">دانلود بکاپ</button>
+            <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition">خروج</button>
           </div>
         </div>
 
-        {/* بخش اصلی: در دسکتاپ دو ستون، در موبایل یک ستون */}
+        {/* بخش اصلی */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           
           {/* ستون اول: فرم ثبت */}
@@ -265,14 +259,14 @@ export default function Dashboard({ session }) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <div className="flex gap-2">
-                  <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                     {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
-                  <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                  <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                     {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
                   </select>
-                  <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                  <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                     {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </div>
@@ -297,35 +291,22 @@ export default function Dashboard({ session }) {
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
-          {/* ستون دوم: نوار فیلتر (در موبایل به زیر فرم می‌رود، در دسکتاپ کنار خلاصه) */}
+          {/* ستون دوم: فیلتر، خلاصه، نمودار */}
           <div className="space-y-6">
             
-            {/* نوار فیلتر - اینجا قرار گرفته است */}
+            {/* نوار فیلتر */}
             <div className="bg-white p-4 rounded-xl shadow-sm">
-              <div className="flex flex-col md:flex-row md:items-center gap-3">
-                <span className="font-bold text-gray-700 whitespace-nowrap">مشاهده گزارش برای:</span>
-                <div className="flex flex-1 gap-2">
-                  <select 
-                    value={selectedMonth} 
-                    onChange={(e) => setSelectedMonth(Number(e.target.value))} 
-                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-                  >
+              <div className="flex flex-col gap-3">
+                <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
                   </select>
-                  <select 
-                    value={selectedYear} 
-                    onChange={(e) => setSelectedYear(Number(e.target.value))} 
-                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-                  >
+                  <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
+                  <button onClick={handleApplyFilter} className="w-full sm:w-auto bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition whitespace-nowrap">نمایش گزارش</button>
                 </div>
-                <button 
-                  onClick={handleApplyFilter} 
-                  className="w-full md:w-auto bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition whitespace-nowrap"
-                >
-                  نمایش گزارش
-                </button>
               </div>
             </div>
 
@@ -334,25 +315,25 @@ export default function Dashboard({ session }) {
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex justify-between items-center bg-green-50 p-3 rounded-lg">
-                  <span className="text-green-700 font-medium">کل درآمد</span>
-                  <span className="text-green-700 font-bold">{monthlySummary.income.toLocaleString('fa-IR')} تومان</span>
+                  <span className="text-green-700 font-medium text-sm">کل درآمد</span>
+                  <span className="text-green-700 font-bold text-sm">{monthlySummary.income.toLocaleString('fa-IR')} تومان</span>
                 </div>
                 <div className="flex justify-between items-center bg-red-50 p-3 rounded-lg">
-                  <span className="text-red-700 font-medium">کل هزینه</span>
-                  <span className="text-red-700 font-bold">{monthlySummary.expense.toLocaleString('fa-IR')} تومان</span>
+                  <span className="text-red-700 font-medium text-sm">کل هزینه</span>
+                  <span className="text-red-700 font-bold text-sm">{monthlySummary.expense.toLocaleString('fa-IR')} تومان</span>
                 </div>
                 <div className={`flex justify-between items-center p-3 rounded-lg ${monthlySummary.saving >= 0 ? 'bg-blue-50' : 'bg-orange-50'}`}>
-                  <span className={`font-medium ${monthlySummary.saving >= 0 ? 'text-blue-700' : 'text-orange-700'}`}>پس‌انداز</span>
-                  <span className={`font-bold ${monthlySummary.saving >= 0 ? 'text-blue-700' : 'text-orange-700'}`}>{monthlySummary.saving.toLocaleString('fa-IR')} تومان</span>
+                  <span className={`font-medium text-sm ${monthlySummary.saving >= 0 ? 'text-blue-700' : 'text-orange-700'}`}>پس‌انداز</span>
+                  <span className={`font-bold text-sm ${monthlySummary.saving >= 0 ? 'text-blue-700' : 'text-orange-700'}`}>{monthlySummary.saving.toLocaleString('fa-IR')} تومان</span>
                 </div>
               </div>
             </div>
 
-            {/* گزارش هزینه‌ها (نمودار) */}
+            {/* نمودار */}
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-gray-500 text-center py-8">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
+                <div className="flex-1 flex items-center justify-center text-gray-500 text-center py-8 text-sm">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
               ) : (
                 <div className="flex-1 flex items-center justify-center" style={{ direction: 'ltr' }}>
                   <ResponsiveContainer width="100%" height={200}>
@@ -382,15 +363,16 @@ export default function Dashboard({ session }) {
               {filteredTransactions.map((tx) => (
                 <li key={tx.id} className="py-3">
                   {editingTxId === tx.id ? (
-                    <div className="bg-gray-50 p-3 rounded-lg flex flex-col gap-2">
-                      <div className="flex gap-2">
-                        <select value={editType} onChange={(e) => setEditType(e.target.value)} className="px-2 py-1 border rounded">
+                    // فرم ویرایش ریسپانسیو
+                    <div className="bg-gray-50 p-4 rounded-lg flex flex-col gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <select value={editType} onChange={(e) => setEditType(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
                           <option value="expense">هزینه</option>
                           <option value="income">درآمد</option>
                         </select>
-                        <input type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className="flex-1 px-2 py-1 border rounded" placeholder="مبلغ" />
+                        <input type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" placeholder="مبلغ" />
                         {editType === 'expense' && (
-                          <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="px-2 py-1 border rounded">
+                          <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
                             <option value="survival">بقا</option>
                             <option value="optional">اختیاری</option>
                             <option value="culture">فرهنگ</option>
@@ -398,20 +380,21 @@ export default function Dashboard({ session }) {
                           </select>
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        <input type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="flex-1 px-2 py-1 border rounded" placeholder="توضیحات" />
-                        <button onClick={saveEdit} className="bg-green-500 text-white px-3 py-1 rounded text-sm">ذخیره</button>
-                        <button onClick={() => setEditingTxId(null)} className="bg-gray-300 text-gray-700 px-3 py-1 rounded text-sm">لغو</button>
+                      <input type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" placeholder="توضیحات" />
+                      <div className="flex gap-2 justify-end">
+                        <button onClick={saveEdit} className="flex-1 sm:flex-none bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
+                        <button onClick={() => setEditingTxId(null)} className="flex-1 sm:flex-none bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
+                    // حالت نمایش عادی
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                      <div className="flex-1 w-full sm:w-auto">
+                        <p className="font-medium text-gray-800 text-sm">{tx.description || 'بدون توضیحات'}</p>
                         <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
                       </div>
                       
-                      <div className="flex items-center justify-between w-full md:w-auto gap-2 mt-2 md:mt-0">
+                      <div className="flex items-center justify-between w-full sm:w-auto gap-2 mt-2 sm:mt-0">
                         <div className="flex items-center gap-2">
                           <button onClick={() => startEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -425,7 +408,7 @@ export default function Dashboard({ session }) {
                           </button>
                         </div>
 
-                        <div dir="ltr" className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
+                        <div dir="ltr" className={`font-bold flex items-center text-sm ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
                           {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
                         </div>
                       </div>
