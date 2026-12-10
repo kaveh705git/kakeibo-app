@@ -188,6 +188,8 @@ export default function Dashboard({ session }) {
     const day = String(gregorianDate.getDate()).padStart(2, '0')
     const dbDate = `${year}-${month}-${day}`
 
+        alert('مبلغی که به دیتابیس فرستاده می‌شود: ' + finalAmount)
+
     const { error } = await supabase.from('transactions').insert([
       {
         user_id: session.user.id,
