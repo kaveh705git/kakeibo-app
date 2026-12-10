@@ -40,7 +40,6 @@ export default function Dashboard({ session }) {
 
   const [yearlyChartData, setYearlyChartData] = useState([])
 
-  // استیت‌های جدید برای هدف پس‌انداز
   const [savingGoal, setSavingGoal] = useState(0)
   const [isEditingGoal, setIsEditingGoal] = useState(false)
   const [goalInput, setGoalInput] = useState('')
@@ -119,7 +118,6 @@ export default function Dashboard({ session }) {
     setFetching(false)
   }
 
-  // تابع جدید برای خواندن هدف پس‌انداز
   const fetchSavingGoal = async () => {
     const { data, error } = await supabase
       .from('savings_goals')
@@ -237,7 +235,7 @@ export default function Dashboard({ session }) {
   useEffect(() => {
     calculateFinancials()
     calculateYearlyData(transactions)
-    fetchSavingGoal() // هر بار که ماه عوض شد، هدف را بگیر
+    fetchSavingGoal()
   }, [displayedMonth, displayedYear, transactions, categories])
 
   const handleApplyFilter = () => {
@@ -318,7 +316,6 @@ export default function Dashboard({ session }) {
     }
   }
 
-  // تابع جدید برای ذخیره هدف پس‌انداز
   const handleSaveGoal = async () => {
     const targetAmount = getEnglishNumber(goalInput)
     if (targetAmount <= 0) {
@@ -326,7 +323,6 @@ export default function Dashboard({ session }) {
       return
     }
 
-    // آپدیت یا درج
     const { error } = await supabase
       .from('savings_goals')
       .upsert({
@@ -463,7 +459,6 @@ export default function Dashboard({ session }) {
     return new Date(dateString).toLocaleDateString('fa-IR')
   }
 
-  // محاسبه درصد پیشرفت هدف
   const goalProgress = savingGoal > 0 ? Math.min(100, Math.max(0, (monthlySummary.saving / savingGoal) * 100)) : 0
   const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
 
@@ -568,7 +563,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* کارت هدف پس‌انداز - جدید */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
@@ -580,10 +574,29 @@ export default function Dashboard({ session }) {
               </div>
               
               {isEditingGoal ? (
-                <div className="flex gap-2">
-                  <input type="text" value={goalInput} onChange={handleGoalInputChange} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" placeholder="مثلاً ۵,۰۰۰,۰۰۰" dir="ltr" />
-                  <button onClick={handleSaveGoal} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
-                  <button onClick={() => setIsEditingGoal(false)} className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
+                <div className="flex flex-col gap-2">
+                  <input 
+                    type="text" 
+                    value={goalInput} 
+                    onChange={handleGoalInputChange} 
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" 
+                    placeholder="مثلاً ۵,۰۰۰,۰۰۰" 
+                    dir="ltr" 
+                  />
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={handleSaveGoal} 
+                      className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
+                    >
+                      ذخیره
+                    </button>
+                    <button 
+                      onClick={() => setIsEditingGoal(false)} 
+                      className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm transition"
+                    >
+                      لغو
+                    </button>
+                  </div>
                 </div>
               ) : savingGoal > 0 ? (
                 <div>
@@ -716,7 +729,6 @@ export default function Dashboard({ session }) {
         </div>
       </div>
 
-      {/* مودال افزودن دسته‌بندی */}
       {showCategoryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
@@ -739,7 +751,6 @@ export default function Dashboard({ session }) {
         </div>
       )}
 
-      {/* منوی شیشه‌ای پایین صفحه */}
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden p-4">
         <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
           
