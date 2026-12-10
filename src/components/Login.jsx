@@ -8,7 +8,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  // تابع اصلی برای ورود یا ثبت‌نام
+  // تابع برای ورود یا ثبت‌نام
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
@@ -38,12 +38,11 @@ export default function Login() {
         setMessage('ثبت‌نام موفقیت‌آمیز بود! حالا می‌توانید وارد شوید.')
         setIsSignUp(false) // برگشت به حالت ورود
       }
-      // در حالت ورود، سیستم به صورت خودکار به داشبورد می‌رود
     }
     setLoading(false)
   }
 
-  // تابع جدید برای فراموشی رمز عبور
+  // تابع برای فراموشی رمز عبور
   const handleForgotPassword = async () => {
     if (!email) {
       setMessage('لطفاً ابتدا ایمیل خود را در کادر بالا وارد کنید.')
