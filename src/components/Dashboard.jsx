@@ -14,7 +14,7 @@ const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
-  const [category, setCategory] = useState('survival')
+  const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [jalaliYear, setJalaliYear] = useState(1403)
   const [jalaliMonth, setJalaliMonth] = useState(9)
@@ -24,6 +24,12 @@ export default function Dashboard({ session }) {
 
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
+
+  // استیت‌های مربوط به دسته‌بندی‌ها
+  const [categories, setCategories] = useState([])
+  const [showCategoryModal, setShowCategoryModal] = useState(false)
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [newCategoryColor, setNewCategoryColor] = useState('#3b82f6')
 
   const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(1403)
@@ -36,7 +42,7 @@ export default function Dashboard({ session }) {
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
-  const [editCategory, setEditCategory] = useState('survival')
+  const [editCategory, setEditCategory] = useState('')
   const [editDescription, setEditDescription] = useState('')
 
   const [activeTab, setActiveTab] = useState('form')
@@ -72,6 +78,22 @@ export default function Dashboard({ session }) {
     }
     if (englishStr === '') return 0;
     return parseInt(englishStr, 10);
+  }
+
+  const fetchCategories = async () => {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .eq('user_id', session.user.id)
+    
+    if (error) {
+      console.error('خطا در گرفتن دسته‌ها:', error)
+    } else {
+      setCategories(data)
+      if (data.length > 0 && !category) {
+        setCategory(data[0].name)
+      }
+    }
   }
 
   const fetchTransactions = async () => {
@@ -126,18 +148,20 @@ export default function Dashboard({ session }) {
       saving: monthIncome - monthExpense
     })
 
-    const chartColors = { survival: '#ef4444', optional: '#f59e0b', culture: '#3b82f6', extra: '#8b5cf6' }
-    const dataForChart = [
-      { name: 'بقا (ضروری)', key: 'survival', value: totals.survival || 0, color: chartColors.survival },
-      { name: 'اختیاری', key: 'optional', value: totals.optional || 0, color: chartColors.optional },
-      { name: 'فرهنگ', key: 'culture', value: totals.culture || 0, color: chartColors.culture },
-      { name: 'اضافی', key: 'extra', value: totals.extra || 0, color: chartColors.extra },
-    ].filter(item => item.value > 0)
+    const dataForChart = Object.keys(totals).map(catName => {
+      const cat = categories.find(c => c.name === catName)
+      return {
+        name: catName,
+        value: totals[catName],
+        color: cat ? cat.color : '#9ca3af'
+      }
+    }).filter(item => item.value > 0)
 
     setChartData(dataForChart)
   }
 
   useEffect(() => {
+    fetchCategories()
     fetchTransactions()
     const today = new Date()
     const j = toJalaali(today.getFullYear(), today.getMonth() + 1, today.getDate())
@@ -152,7 +176,7 @@ export default function Dashboard({ session }) {
 
   useEffect(() => {
     calculateFinancials()
-  }, [displayedMonth, displayedYear, transactions])
+  }, [displayedMonth, displayedYear, transactions, categories])
 
   const handleApplyFilter = () => {
     setDisplayedMonth(selectedMonth)
@@ -203,6 +227,28 @@ export default function Dashboard({ session }) {
       fetchTransactions()
     }
     setLoading(false)
+  }
+
+  const handleAddCategory = async (e) => {
+    e.preventDefault()
+    if (!newCategoryName.trim()) return
+
+    const { error } = await supabase.from('categories').insert([
+      {
+        user_id: session.user.id,
+        name: newCategoryName.trim(),
+        color: newCategoryColor,
+        type: 'expense'
+      }
+    ])
+
+    if (error) {
+      alert('خطا در ساخت دسته: ' + error.message)
+    } else {
+      setNewCategoryName('')
+      setShowCategoryModal(false)
+      fetchCategories()
+    }
   }
 
   const startEdit = (tx) => {
@@ -267,7 +313,6 @@ export default function Dashboard({ session }) {
     URL.revokeObjectURL(url)
   }
 
-  // تابع جدید: بازیابی از بکاپ
   const handleRestore = (event) => {
     const file = event.target.files[0]
     if (!file) return
@@ -281,10 +326,9 @@ export default function Dashboard({ session }) {
           return
         }
 
-        if (window.confirm(`آیا از بازیابی ${data.length} تراکنش مطمئن هستید؟ این کار تراکنش‌های تکراری را ایجاد می‌کند.`)) {
+        if (window.confirm(`آیا از بازیابی ${data.length} تراکنش مطمئن هستید؟`)) {
           setLoading(true)
           
-          // آماده‌سازی داده‌ها برای ارسال
           const transactionsToInsert = data.map(tx => ({
             user_id: session.user.id,
             amount: Number(tx.amount),
@@ -309,7 +353,6 @@ export default function Dashboard({ session }) {
       }
     }
     reader.readAsText(file)
-    // پاک کردن مقدار اینپوت برای اینکه بتوانیم دوباره فایل انتخاب کنیم
     event.target.value = null
   }
 
@@ -317,9 +360,9 @@ export default function Dashboard({ session }) {
     await supabase.auth.signOut()
   }
 
-  const getCategoryName = (cat) => {
-    const names = { survival: 'بقا (ضروری)', optional: 'اختیاری', culture: 'فرهنگ', extra: 'اضافی' }
-    return names[cat] || cat
+  const getCategoryColor = (catName) => {
+    const cat = categories.find(c => c.name === catName)
+    return cat ? cat.color : '#9ca3af'
   }
 
   const formatDate = (dateString) => {
@@ -335,18 +378,10 @@ export default function Dashboard({ session }) {
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg transition">دانلود بکاپ</button>
-            
-            {/* دکمه بازیابی با استفاده از input مخفی */}
             <label className="flex-1 sm:flex-none text-sm bg-green-50 text-green-600 hover:bg-green-100 px-3 py-2 rounded-lg transition text-center cursor-pointer">
               بازیابی بکاپ
-              <input 
-                type="file" 
-                accept=".json" 
-                onChange={handleRestore} 
-                className="hidden" 
-              />
+              <input type="file" accept=".json" onChange={handleRestore} className="hidden" />
             </label>
-
             <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 rounded-lg transition">خروج</button>
           </div>
         </div>
@@ -362,15 +397,7 @@ export default function Dashboard({ session }) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">مبلغ</label>
-                <input 
-                  type="text" 
-                  value={amount} 
-                  onChange={handleAmountChange} 
-                  required 
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" 
-                  placeholder="مثلاً ۵۰,۰۰۰" 
-                  dir="ltr"
-                />
+                <input type="text" value={amount} onChange={handleAmountChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" placeholder="مثلاً ۵۰,۰۰۰" dir="ltr" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
@@ -386,17 +413,21 @@ export default function Dashboard({ session }) {
                   </select>
                 </div>
               </div>
+
               {type === 'expense' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">دسته کاکیبو</label>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-sm font-medium text-gray-700">دسته کاکیبو</label>
+                    <button type="button" onClick={() => setShowCategoryModal(true)} className="text-xs text-blue-600 hover:text-blue-800">+ افزودن دسته جدید</button>
+                  </div>
                   <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    <option value="survival">۱. بقا (ضروریات)</option>
-                    <option value="optional">۲. اختیاری (تفریح)</option>
-                    <option value="culture">۳. فرهنگ (کتاب و آموزش)</option>
-                    <option value="extra">۴. اضافی (پیش‌بینی نشده)</option>
+                    {categories.filter(c => c.type === 'expense').map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
                   </select>
                 </div>
               )}
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">توضیحات (اختیاری)</label>
                 <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً خرید نان" />
@@ -478,20 +509,12 @@ export default function Dashboard({ session }) {
                           <option value="expense">هزینه</option>
                           <option value="income">درآمد</option>
                         </select>
-                        <input 
-                          type="text" 
-                          value={editAmount} 
-                          onChange={handleEditAmountChange} 
-                          className="w-full px-3 py-2 border rounded-lg text-sm text-left" 
-                          placeholder="مبلغ" 
-                          dir="ltr"
-                        />
+                        <input type="text" value={editAmount} onChange={handleEditAmountChange} className="w-full px-3 py-2 border rounded-lg text-sm text-left" placeholder="مبلغ" dir="ltr" />
                         {editType === 'expense' && (
                           <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
-                            <option value="survival">بقا</option>
-                            <option value="optional">اختیاری</option>
-                            <option value="culture">فرهنگ</option>
-                            <option value="extra">اضافی</option>
+                            {categories.filter(c => c.type === 'expense').map(c => (
+                              <option key={c.id} value={c.name}>{c.name}</option>
+                            ))}
                           </select>
                         )}
                       </div>
@@ -505,7 +528,10 @@ export default function Dashboard({ session }) {
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                       <div className="flex-1 w-full sm:w-auto">
                         <p className="font-medium text-gray-800 text-sm">{tx.description || 'بدون توضیحات'}</p>
-                        <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: getCategoryColor(tx.category) }}></span>
+                          <p className="text-xs text-gray-500">{tx.type === 'expense' ? tx.category : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
+                        </div>
                       </div>
                       
                       <div className="flex items-center justify-between w-full sm:w-auto gap-2 mt-2 sm:mt-0">
@@ -535,40 +561,47 @@ export default function Dashboard({ session }) {
         </div>
       </div>
 
+      {/* مودال افزودن دسته‌بندی */}
+      {showCategoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">افزودن دسته‌بندی جدید</h3>
+            <form onSubmit={handleAddCategory} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">نام دسته</label>
+                <input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً سفر" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">رنگ دسته</label>
+                <input type="color" value={newCategoryColor} onChange={(e) => setNewCategoryColor(e.target.value)} className="w-full h-10 p-1 border border-gray-300 rounded-lg cursor-pointer" />
+              </div>
+              <div className="flex gap-2 justify-end pt-2">
+                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
+                <button type="button" onClick={() => setShowCategoryModal(false)} className="bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* منوی شیشه‌ای پایین صفحه */}
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden p-4">
         <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
           
-          <button 
-            onClick={() => setActiveTab('form')}
-            className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'form' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+          <button onClick={() => setActiveTab('form')} className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'form' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             <span className="text-[10px] font-bold">ثبت</span>
           </button>
 
-          <button 
-            onClick={() => setActiveTab('report')}
-            className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'report' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
-            </svg>
+          <button onClick={() => setActiveTab('report')} className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'report' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
             <span className="text-[10px] font-bold">گزارش</span>
           </button>
 
-          <button 
-            onClick={() => setActiveTab('transactions')}
-            className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'transactions' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-            </svg>
+          <button onClick={() => setActiveTab('transactions')} className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'transactions' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
             <span className="text-[10px] font-bold">تراکنش‌ها</span>
           </button>
-
         </div>
       </div>
     </div>
