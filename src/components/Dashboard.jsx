@@ -38,30 +38,31 @@ export default function Dashboard({ session }) {
 
   const [activeTab, setActiveTab] = useState('form')
 
+  // تبدیل شمسی به میلادی
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
     return new Date(g.gy, g.gm - 1, g.gd)
   }
 
+  // تابع فرمت‌دهی برای نمایش (فارسی با کاما)
   const formatNumber = (value) => {
     const cleanValue = value.toString().replace(/[^0-9۰-۹]/g, '')
     if (cleanValue === '') return ''
-    const englishDigits = '0123456789'
-    const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
-    const englishValue = cleanValue.replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)])
+    // تبدیل فارسی به انگلیسی برای محاسبه
+    const englishValue = cleanValue.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
     return Number(englishValue).toLocaleString('fa-IR')
   }
 
-  // تابع اصلاح شده برای تبدیل دقیق اعداد فارسی و کاما به عدد انگلیسی
-  const parsePersianNumber = (str) => {
-    if (!str) return 0
-    const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
-    const englishDigits = '0123456789'
-    // حذف کاماها و تبدیل اعداد فارسی به انگلیسی
-    const cleanStr = str
-      .replace(/,/g, '') 
-      .replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)]);
-    return Number(cleanStr);
+  // تابع نهایی و مطمئن برای تبدیل مقدار به عدد انگلیسی
+  const getEnglishNumber = (str) => {
+    if (!str) return 0;
+    // 1. حذف کاما
+    let clean = str.replace(/,/g, '');
+    // 2. تبدیل اعداد فارسی به انگلیسی
+    clean = clean.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    // 3. تبدیل به عدد
+    const num = parseInt(clean, 10);
+    return isNaN(num) ? 0 : num;
   }
 
   const fetchTransactions = async () => {
@@ -159,9 +160,11 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
-    const finalAmount = parsePersianNumber(amount)
+    // استفاده از تابع مطمئن برای تبدیل
+    const finalAmount = getEnglishNumber(amount)
+    
     if (finalAmount <= 0) {
-      setMessage('لطفاً یک مبلغ معتبر وارد کنید.')
+      setMessage('لطفاً یک مبلغ معتبر وارد کنید (بزرگتر از صفر).')
       setLoading(false)
       return
     }
@@ -208,7 +211,12 @@ export default function Dashboard({ session }) {
   }
 
   const saveEdit = async () => {
-    const finalAmount = parsePersianNumber(editAmount)
+    const finalAmount = getEnglishNumber(editAmount)
+    if (finalAmount <= 0) {
+      alert('لطفاً یک مبلغ معتبر وارد کنید.')
+      return
+    }
+
     const { error } = await supabase
       .from('transactions')
       .update({
