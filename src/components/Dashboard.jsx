@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { toJalaali, toGregorian } from 'jalaali-js'
@@ -22,7 +22,7 @@ const GoalCardContent = ({
     <div className="flex justify-between items-center mb-4">
       <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
       {!isEditingGoal && (
-        <button onClick={() => { setGoalInput(savingGoal > 0 ? savingGoal.toLocaleString('fa-IR') : ''); setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
+        <button onClick={() => { setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
           {savingGoal > 0 ? 'ویرایش' : 'تعیین هدف'}
         </button>
       )}
@@ -107,7 +107,7 @@ export default function Dashboard({ session }) {
   const [editDescription, setEditDescription] = useState('')
 
   const [activeTab, setActiveTab] = useState('form')
-  const [showGoalModal, setShowGoalModal] = useState(false)
+  const [showGoalSheet, setShowGoalSheet] = useState(false)
 
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
@@ -767,10 +767,11 @@ export default function Dashboard({ session }) {
         </div>
       )}
 
-      {showGoalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm relative">
-            <button onClick={() => setShowGoalModal(false)} className="absolute top-3 left-3 text-gray-400 hover:text-gray-600">
+      {/* منوی کشویی از پایین (Bottom Sheet) برای هدف پس‌انداز */}
+      {showGoalSheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black bg-opacity-50 p-4">
+          <div className="bg-white rounded-t-2xl w-full max-w-md p-6 animate-slide-up relative">
+            <button onClick={() => setShowGoalSheet(false)} className="absolute top-3 left-3 text-gray-400 hover:text-gray-600">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
             <GoalCardContent 
@@ -806,12 +807,22 @@ export default function Dashboard({ session }) {
             <span className="text-[10px] font-bold">تراکنش‌ها</span>
           </button>
 
-          <button onClick={() => setShowGoalModal(true)} className="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600 hover:bg-white/40 transition-all">
+          <button onClick={() => setShowGoalSheet(true)} className="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600 hover:bg-white/40 transition-all">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span className="text-[10px] font-bold">هدف</span>
           </button>
         </div>
       </div>
+
+      <style>{`
+        @keyframes slide-up {
+          from { transform: translateY(100%); }
+          to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+          animation: slide-up 0.3s ease-out forwards;
+        }
+      `}</style>
     </div>
   )
 }
