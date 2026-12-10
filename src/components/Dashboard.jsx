@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
-// لیست ماه‌های شمسی
 const months = [
   "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
@@ -14,27 +13,26 @@ export default function Dashboard({ session }) {
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
   
-  // تاریخ شمسی
   const [jalaliYear, setJalaliYear] = useState(1403)
   const [jalaliMonth, setJalaliMonth] = useState(9)
   const [jalaliDay, setJalaliDay] = useState(1)
   
+  // وضعیت برای ویرایش
+  const [editingId, setEditingId] = useState(null)
+
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
-  
-  // خلاصه مالی ماهانه
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
-  // تابع تبدیل تاریخ شمسی به میلادی
   const jalaliToGregorian = (jy, jm, jd) => {
     let gy = jy <= 979 ? 621 : 1600
     jy = jy <= 979 ? jy : jy - 979
-    let gm = jm - 1
-    let gd = jd - 1
+    let jm2 = jm - 1
+    let jd2 = jd - 1
     let j_day_no = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4)
     for (let i = 0; i < jm - 1; i++) {
       j_day_no += [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29][i]
@@ -70,14 +68,12 @@ export default function Dashboard({ session }) {
   }
 
   const calculateFinancials = (data) => {
-    // اگر تراکنشی وجود نداشت، همه چیز صفر باشد
     if (!data || data.length === 0) {
       setMonthlySummary({ income: 0, expense: 0, saving: 0 })
       setChartData([])
       return
     }
 
-    // پیدا کردن جدیدترین تاریخ تراکنش برای تعیین "ماه جاری"
     const dates = data.map(tx => new Date(tx.transaction_date).getTime())
     const latestDate = new Date(Math.max(...dates))
     const latestMonth = latestDate.getMonth()
@@ -89,7 +85,6 @@ export default function Dashboard({ session }) {
 
     data.forEach(tx => {
       const txDate = new Date(tx.transaction_date)
-      // فقط تراکنش‌های جدیدترین ماهی که ثبت شده را حساب کن
       if (txDate.getMonth() === latestMonth && txDate.getFullYear() === latestYear) {
         if (tx.type === 'income') {
           monthIncome += Number(tx.amount)
@@ -118,6 +113,7 @@ export default function Dashboard({ session }) {
 
     setChartData(dataForChart)
   }
+
   useEffect(() => {
     const today = new Date()
     setJalaliYear(today.getFullYear() - 621) 
@@ -135,29 +131,73 @@ export default function Dashboard({ session }) {
     const day = String(gregorianDate.getDate()).padStart(2, '0')
     const dbDate = `${year}-${month}-${day}`
 
-    const { error } = await supabase.from('transactions').insert([
-      {
-        user_id: session.user.id,
-        amount: parseFloat(amount),
-        type: type,
-        category: type === 'expense' ? category : 'extra',
-        description: description,
-        transaction_date: dbDate,
-      },
-    ])
+    const transactionData = {
+      user_id: session.user.id,
+      amount: parseFloat(amount),
+      type: type,
+      category: type === 'expense' ? category : 'extra',
+      description: description,
+      transaction_date: dbDate,
+    }
+
+    let error;
+    if (editingId) {
+      // حالت ویرایش
+      const { error: updateError } = await supabase
+        .from('transactions')
+        .update(transactionData)
+        .eq('id', editingId)
+      error = updateError
+    } else {
+      // حالت ثبت جدید
+      const { error: insertError } = await supabase
+        .from('transactions')
+        .insert([transactionData])
+      error = insertError
+    }
 
     if (error) {
       setMessage('خطا: ' + error.message)
     } else {
-      setMessage('تراکنش با موفقیت ثبت شد! ✅')
+      setMessage(editingId ? 'تراکنش ویرایش شد! ✅' : 'تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
+      setEditingId(null)
       fetchTransactions()
     }
     setLoading(false)
   }
 
-  // تابع جدید: دانلود بکاپ
+  // تابع جدید: حذف تراکنش
+  const handleDelete = async (id) => {
+    if (window.confirm('آیا از حذف این تراکنش مطمئن هستید؟')) {
+      const { error } = await supabase.from('transactions').delete().eq('id', id)
+      if (error) {
+        alert('خطا در حذف: ' + error.message)
+      } else {
+        fetchTransactions()
+      }
+    }
+  }
+
+  // تابع جدید: ویرایش تراکنش
+  const handleEdit = (tx) => {
+    setEditingId(tx.id)
+    setAmount(tx.amount)
+    setType(tx.type)
+    setCategory(tx.category)
+    setDescription(tx.description || '')
+    
+    // تبدیل تاریخ میلادی دیتابیس به شمسی برای فرم
+    const d = new Date(tx.transaction_date)
+    // یک تبدیل ساده (برای دقت بالا باید از کتابخانه استفاده کرد)
+    setJalaliYear(d.getFullYear() - 621)
+    setJalaliMonth(d.getMonth() + 1)
+    setJalaliDay(d.getDate())
+    
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const handleBackup = () => {
     const dataStr = JSON.stringify(transactions, null, 2)
     const blob = new Blob([dataStr], { type: 'application/json' })
@@ -188,36 +228,24 @@ export default function Dashboard({ session }) {
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* هدر با دکمه‌های جدید */}
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <div className="flex gap-2">
-            <button
-              onClick={handleBackup}
-              className="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-lg transition"
-            >
-              دانلود بکاپ
-            </button>
-            <button
-              onClick={handleLogout}
-              className="text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition"
-            >
-              خروج
-            </button>
+            <button onClick={handleBackup} className="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-lg transition">دانلود بکاپ</button>
+            <button onClick={handleLogout} className="text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition">خروج</button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          {/* فرم ثبت */}
           <div className="bg-white rounded-2xl shadow-md p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
+            <h2 className="text-lg font-bold text-gray-800 mb-4">{editingId ? 'ویرایش تراکنش' : 'ثبت تراکنش جدید'}</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex gap-2">
                 <button type="button" onClick={() => setType('expense')} className={`flex-1 py-2 rounded-lg font-medium transition ${type === 'expense' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>هزینه</button>
                 <button type="button" onClick={() => setType('income')} className={`flex-1 py-2 rounded-lg font-medium transition ${type === 'income' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>درآمد</button>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1"> مبلغ ( تومان )</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">مبلغ</label>
                 <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} required min="0" step="0.01" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً 50000" />
               </div>
               <div>
@@ -249,13 +277,17 @@ export default function Dashboard({ session }) {
                 <label className="block text-sm font-medium text-gray-700 mb-1">توضیحات (اختیاری)</label>
                 <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً خرید نان" />
               </div>
-              <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50">{loading ? 'در حال ثبت...' : 'ثبت تراکنش'}</button>
+              <div className="flex gap-2">
+                <button type="submit" disabled={loading} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50">{loading ? 'در حال ثبت...' : (editingId ? 'ذخیره تغییرات' : 'ثبت تراکنش')}</button>
+                {editingId && (
+                  <button type="button" onClick={() => { setEditingId(null); setAmount(''); setDescription(''); }} className="px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2.5 rounded-lg transition">لغو</button>
+                )}
+              </div>
             </form>
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
           <div className="space-y-6">
-            {/* خلاصه مالی */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت این ماه</h2>
               <div className="grid grid-cols-1 gap-3">
@@ -274,7 +306,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* نمودار */}
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌های این ماه</h2>
               {chartData.length === 0 ? (
@@ -305,17 +336,28 @@ export default function Dashboard({ session }) {
           ) : (
             <ul className="divide-y divide-gray-200">
               {transactions.map((tx) => (
-                <li key={tx.id} className="py-3 flex justify-between items-center">
-                  <div>
+                <li key={tx.id} className="py-3 flex justify-between items-center group">
+                  <div className="flex-1">
                     <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
                     <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
                   </div>
-                                    <div 
-                    dir="ltr" 
-                    className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}
-                  >
-                    {tx.type === 'expense' ? '-' : '+'}
-                    {Number(tx.amount).toLocaleString('fa-IR')} تومان
+                  
+                  {/* دکمه‌های ویرایش و حذف */}
+                  <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity ml-4">
+                    <button onClick={() => handleEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button onClick={() => handleDelete(tx.id)} className="text-red-500 hover:text-red-700 p-1" title="حذف">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div dir="ltr" className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
+                    {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
                   </div>
                 </li>
               ))}
