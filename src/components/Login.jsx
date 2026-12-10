@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { supabase } from '../supabaseClient'
 
 export default function Login() {
-  const [isSignUp, setIsSignUp] = useState(false) // حالت بین ورود و ثبت‌نام
+  const [isSignUp, setIsSignUp] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  // تابع برای ورود یا ثبت‌نام
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
@@ -16,14 +15,12 @@ export default function Login() {
 
     let error;
     if (isSignUp) {
-      // ثبت‌نام
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
       })
       error = signUpError
     } else {
-      // ورود
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -36,18 +33,19 @@ export default function Login() {
     } else {
       if (isSignUp) {
         setMessage('ثبت‌نام موفقیت‌آمیز بود! حالا می‌توانید وارد شوید.')
-        setIsSignUp(false) // برگشت به حالت ورود
+        setIsSignUp(false)
       }
     }
     setLoading(false)
   }
 
-  // تابع برای فراموشی رمز عبور
   const handleForgotPassword = async () => {
+    // چک کردن ایمیل
     if (!email) {
       setMessage('لطفاً ابتدا ایمیل خود را در کادر بالا وارد کنید.')
       return
     }
+    
     setLoading(true)
     setMessage('')
 
