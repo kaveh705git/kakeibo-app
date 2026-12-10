@@ -9,6 +9,7 @@ const months = [
 ]
 
 export default function Dashboard({ session }) {
+  // استیت‌های فرم ثبت
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
@@ -19,9 +20,11 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
+  // استیت‌های داده‌ها
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
 
+  // استیت‌های فیلتر
   const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(1403)
   const [displayedMonth, setDisplayedMonth] = useState(9)
@@ -30,27 +33,27 @@ export default function Dashboard({ session }) {
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
+  // استیت‌های ویرایش
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
   const [editCategory, setEditCategory] = useState('survival')
   const [editDescription, setEditDescription] = useState('')
 
+  // استیت جدید: تب فعال برای موبایل
+  const [activeTab, setActiveTab] = useState('form') // 'form' | 'report' | 'transactions'
+
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
     return new Date(g.gy, g.gm - 1, g.gd)
   }
 
-  // تابع اصلاح شده برای فرمت‌دهی
   const formatNumber = (value) => {
-    // حذف هر چیزی غیر از عدد (فارسی و انگلیسی)
     const cleanValue = value.toString().replace(/[^0-9۰-۹]/g, '')
     if (cleanValue === '') return ''
-    // تبدیل اعداد فارسی به انگلیسی برای محاسبه
     const englishDigits = '0123456789'
     const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
     const englishValue = cleanValue.replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)])
-    // فرمت‌دهی با کاما و تبدیل به فارسی
     return Number(englishValue).toLocaleString('fa-IR')
   }
 
@@ -263,8 +266,10 @@ export default function Dashboard({ session }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 py-8 px-4">
+    <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
+        
+        {/* هدر */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <div className="flex gap-2 w-full sm:w-auto">
@@ -273,8 +278,11 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
+        {/* بدنه اصلی: در دسکتاپ گرید دو ستونی، در موبایل بر اساس تب */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <div className="bg-white rounded-2xl shadow-md p-6">
+          
+          {/* ستون اول: فرم ثبت (در موبایل فقط وقتی تب فرم فعال است) */}
+          <div className={`${activeTab === 'form' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex gap-2">
@@ -327,7 +335,10 @@ export default function Dashboard({ session }) {
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
-          <div className="space-y-6">
+          {/* ستون دوم: فیلتر، خلاصه، نمودار (در موبایل فقط وقتی تب گزارش فعال است) */}
+          <div className={`${activeTab === 'report' ? 'block' : 'hidden'} md:block space-y-6`}>
+            
+            {/* نوار فیلتر */}
             <div className="bg-white p-4 rounded-xl shadow-sm">
               <div className="flex flex-col gap-3">
                 <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
@@ -343,6 +354,7 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
+            {/* خلاصه وضعیت */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
@@ -361,6 +373,7 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
+            {/* نمودار */}
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
@@ -382,7 +395,8 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-md p-6">
+        {/* لیست تراکنش‌ها (در موبایل فقط وقتی تب تراکنش‌ها فعال است) */}
+        <div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
           {fetching ? (
             <p className="text-center text-gray-500">در حال بارگذاری لیست...</p>
@@ -453,6 +467,44 @@ export default function Dashboard({ session }) {
               ))}
             </ul>
           )}
+        </div>
+      </div>
+
+      {/* منوی شیشه‌ای پایین صفحه (فقط در موبایل) */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden p-4">
+        <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
+          
+          <button 
+            onClick={() => setActiveTab('form')}
+            className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'form' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            <span className="text-[10px] font-bold">ثبت</span>
+          </button>
+
+          <button 
+            onClick={() => setActiveTab('report')}
+            className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'report' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+            </svg>
+            <span className="text-[10px] font-bold">گزارش</span>
+          </button>
+
+          <button 
+            onClick={() => setActiveTab('transactions')}
+            className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all ${activeTab === 'transactions' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+            <span className="text-[10px] font-bold">تراکنش‌ها</span>
+          </button>
+
         </div>
       </div>
     </div>
