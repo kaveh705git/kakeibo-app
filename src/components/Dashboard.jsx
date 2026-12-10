@@ -38,7 +38,6 @@ export default function Dashboard({ session }) {
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
-  // استیت جدید برای نمودار سالانه
   const [yearlyChartData, setYearlyChartData] = useState([])
 
   const [editingTxId, setEditingTxId] = useState(null)
@@ -110,7 +109,7 @@ export default function Dashboard({ session }) {
       console.error('خطا در گرفتن اطلاعات:', error)
     } else {
       setTransactions(data)
-      calculateYearlyData(data) // محاسبه نمودار سالانه
+      calculateYearlyData(data)
     }
     setFetching(false)
   }
@@ -163,9 +162,7 @@ export default function Dashboard({ session }) {
     setChartData(dataForChart)
   }
 
-  // تابع جدید برای محاسبه داده‌های نمودار سالانه
   const calculateYearlyData = (allTransactions) => {
-    // داده‌ها را بر اساس سال شمسی گروه‌بندی می‌کنیم
     const yearlyTotals = {}
     
     allTransactions.forEach(tx => {
@@ -184,23 +181,17 @@ export default function Dashboard({ session }) {
       }
     })
 
-    // تبدیل به فرمت مناسب برای نمودار
     const finalData = []
-    const years = Object.keys(yearlyTotals).sort()
+    const targetYear = displayedYear
+    const monthsData = yearlyTotals[targetYear] || Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }))
     
-    if (years.length > 0) {
-      // برای سال جاری یا آخرین سال موجود
-      const targetYear = displayedYear
-      const monthsData = yearlyTotals[targetYear] || Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }))
-      
-      months.forEach((monthName, index) => {
-        finalData.push({
-          name: monthName,
-          income: monthsData[index].income,
-          expense: monthsData[index].expense,
-        })
+    months.forEach((monthName, index) => {
+      finalData.push({
+        name: monthName,
+        income: monthsData[index].income,
+        expense: monthsData[index].expense,
       })
-    }
+    })
     
     setYearlyChartData(finalData)
   }
@@ -221,7 +212,7 @@ export default function Dashboard({ session }) {
 
   useEffect(() => {
     calculateFinancials()
-    calculateYearlyData(transactions) // هر بار که ماه عوض شد، نمودار سالانه هم آپدیت شود
+    calculateYearlyData(transactions)
   }, [displayedMonth, displayedYear, transactions, categories])
 
   const handleApplyFilter = () => {
@@ -535,6 +526,24 @@ export default function Dashboard({ session }) {
                 </div>
               )}
             </div>
+
+            {/* نمودار خطی سالانه - اینجا قرار گرفته است */}
+            <div className="bg-white rounded-2xl shadow-md p-6">
+              <h2 className="text-lg font-bold text-gray-800 mb-4">روند سالانه (سال {displayedYear})</h2>
+              <div style={{ direction: 'ltr' }}>
+                <ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={yearlyChartData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip formatter={(value) => Number(value).toLocaleString('fa-IR') + ' تومان'} />
+                    <Legend />
+                    <Line type="monotone" dataKey="income" stroke="#10b981" name="درآمد" strokeWidth={2} dot={{ r: 3 }} />
+                    <Line type="monotone" dataKey="expense" stroke="#ef4444" name="هزینه" strokeWidth={2} dot={{ r: 3 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -605,26 +614,6 @@ export default function Dashboard({ session }) {
             </ul>
           )}
         </div>
-
-        {/* نمودار سالانه - در تب گزارش */}
-        {activeTab === 'report' && yearlyChartData.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-md p-6 mt-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">روند سالانه (سال {displayedYear})</h2>
-            <div style={{ direction: 'ltr' }}>
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={yearlyChartData} margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={(value) => Number(value).toLocaleString('fa-IR') + ' تومان'} />
-                  <Legend />
-                  <Line type="monotone" dataKey="income" stroke="#10b981" name="درآمد" strokeWidth={2} />
-                  <Line type="monotone" dataKey="expense" stroke="#ef4444" name="هزینه" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* مودال افزودن دسته‌بندی */}
