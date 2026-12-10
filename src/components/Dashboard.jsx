@@ -9,8 +9,7 @@ const months = [
 ]
 
 export default function Dashboard({ session }) {
-  // استیت‌های فرم ثبت
-  const [amount, setAmount] = useState('') // اینجا رشته ذخیره می‌کنیم
+  const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
@@ -20,11 +19,9 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  // استیت‌های داده‌ها
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
 
-  // استیت‌های فیلتر
   const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(1403)
   const [displayedMonth, setDisplayedMonth] = useState(9)
@@ -33,30 +30,30 @@ export default function Dashboard({ session }) {
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
-  // استیت‌های ویرایش
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
   const [editCategory, setEditCategory] = useState('survival')
   const [editDescription, setEditDescription] = useState('')
 
-  // تابع تبدیل شمسی به میلادی
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
     return new Date(g.gy, g.gm - 1, g.gd)
   }
 
-  // تابع فرمت‌دهی اعداد (فارسی و با کاما)
-  const formatNumber = (num) => {
-    if (!num) return ''
-    // جدا کردن کاما و تبدیل به عدد
-    const cleanNum = num.toString().replace(/,/g, '')
-    if (isNaN(cleanNum)) return ''
-    // فرمت‌دهی با جداکننده هزارگان و تبدیل به فارسی
-    return Number(cleanNum).toLocaleString('fa-IR')
+  // تابع اصلاح شده برای فرمت‌دهی
+  const formatNumber = (value) => {
+    // حذف هر چیزی غیر از عدد (فارسی و انگلیسی)
+    const cleanValue = value.toString().replace(/[^0-9۰-۹]/g, '')
+    if (cleanValue === '') return ''
+    // تبدیل اعداد فارسی به انگلیسی برای محاسبه
+    const englishDigits = '0123456789'
+    const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
+    const englishValue = cleanValue.replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)])
+    // فرمت‌دهی با کاما و تبدیل به فارسی
+    return Number(englishValue).toLocaleString('fa-IR')
   }
 
-  // تابع تبدیل اعداد فارسی به انگلیسی برای ارسال به دیتابیس
   const parsePersianNumber = (str) => {
     if (!str) return 0
     const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
@@ -80,7 +77,6 @@ export default function Dashboard({ session }) {
     setFetching(false)
   }
 
-  // فیلتر کردن تراکنش‌ها بر اساس تاریخ شمسی
   const getFilteredData = () => {
     return transactions.filter(tx => {
       const d = new Date(tx.transaction_date)
@@ -150,12 +146,9 @@ export default function Dashboard({ session }) {
     setDisplayedYear(selectedYear)
   }
 
-  // مدیریت تغییر مقدار فیلد مبلغ برای فرمت‌دهی همزمان
   const handleAmountChange = (e) => {
-    const rawValue = e.target.value
-    // حذف هر کاراکتر غیر از عدد (فارسی یا انگلیسی)
-    const cleanValue = rawValue.replace(/[^0-9۰-۹]/g, '')
-    setAmount(formatNumber(cleanValue))
+    const formatted = formatNumber(e.target.value)
+    setAmount(formatted)
   }
 
   const handleSubmit = async (e) => {
@@ -200,18 +193,15 @@ export default function Dashboard({ session }) {
 
   const startEdit = (tx) => {
     setEditingTxId(tx.id)
-    // تبدیل عدد انگلیسی دیتابیس به فرمت فارسی با کاما برای نمایش در فیلد ویرایش
     setEditAmount(Number(tx.amount).toLocaleString('fa-IR'))
     setEditType(tx.type)
     setEditCategory(tx.category)
     setEditDescription(tx.description || '')
   }
 
-  // مدیریت تغییر فیلد مبلغ در حالت ویرایش
   const handleEditAmountChange = (e) => {
-    const rawValue = e.target.value
-    const cleanValue = rawValue.replace(/[^0-9۰-۹]/g, '')
-    setEditAmount(formatNumber(cleanValue))
+    const formatted = formatNumber(e.target.value)
+    setEditAmount(formatted)
   }
 
   const saveEdit = async () => {
@@ -275,7 +265,6 @@ export default function Dashboard({ session }) {
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* هدر */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <div className="flex gap-2 w-full sm:w-auto">
@@ -284,10 +273,7 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* بخش اصلی */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          
-          {/* ستون اول: فرم ثبت */}
           <div className="bg-white rounded-2xl shadow-md p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -341,10 +327,7 @@ export default function Dashboard({ session }) {
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
-          {/* ستون دوم: فیلتر، خلاصه، نمودار */}
           <div className="space-y-6">
-            
-            {/* نوار فیلتر */}
             <div className="bg-white p-4 rounded-xl shadow-sm">
               <div className="flex flex-col gap-3">
                 <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
@@ -360,7 +343,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* خلاصه وضعیت */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
@@ -379,7 +361,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* نمودار */}
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
@@ -401,7 +382,6 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* لیست تراکنش‌ها */}
         <div className="bg-white rounded-2xl shadow-md p-6">
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
           {fetching ? (
@@ -413,7 +393,6 @@ export default function Dashboard({ session }) {
               {filteredTransactions.map((tx) => (
                 <li key={tx.id} className="py-3">
                   {editingTxId === tx.id ? (
-                    // فرم ویرایش ریسپانسیو
                     <div className="bg-gray-50 p-4 rounded-lg flex flex-col gap-3">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <select value={editType} onChange={(e) => setEditType(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
@@ -444,7 +423,6 @@ export default function Dashboard({ session }) {
                       </div>
                     </div>
                   ) : (
-                    // حالت نمایش عادی
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                       <div className="flex-1 w-full sm:w-auto">
                         <p className="font-medium text-gray-800 text-sm">{tx.description || 'بدون توضیحات'}</p>
