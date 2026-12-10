@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { toJalaali } from 'jalaali-js'
 
 const months = [
   "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -23,11 +24,10 @@ export default function Dashboard({ session }) {
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
 
-  // استیت‌های فیلتر (برای انتخاب کاربر)
+  // استیت‌های فیلتر
   const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(1403)
   
-  // استیت‌هایی که گزارش را نگه می‌دارند (بعد از کلیک روی دکمه نمایش)
   const [displayedMonth, setDisplayedMonth] = useState(9)
   const [displayedYear, setDisplayedYear] = useState(1403)
   
@@ -41,37 +41,15 @@ export default function Dashboard({ session }) {
   const [editCategory, setEditCategory] = useState('survival')
   const [editDescription, setEditDescription] = useState('')
 
-  // تابع تبدیل شمسی به میلادی
+  // تبدیل شمسی به میلادی برای ثبت
   const jalaliToGregorian = (jy, jm, jd) => {
-    let gy = jy <= 979 ? 621 : 1600
-    jy = jy <= 979 ? jy : jy - 979
-    let j_day_no = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4)
-    for (let i = 0; i < jm - 1; i++) {
-      j_day_no += [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29][i]
-    }
-    j_day_no += jd - 1
-    let g_day_no = 365 * (gy - 1) + Math.floor((gy - 1) / 4) - Math.floor((gy - 1) / 100) + Math.floor((gy - 1) / 400) + j_day_no
-    let gy2 = 1, gd2 = 1, gm2 = 1
-    let days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    if ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0) days[1] = 29
-    let temp = g_day_no
-    for (let i = 0; i < 12; i++) {
-      if (temp <= days[i]) { gm2 = i + 1; gd2 = temp; break }
-      temp -= days[i]
-    }
-    return new Date(gy, gm2 - 1, gd2)
+    // استفاده از کتابخانه jalaali-js
+    const g = toGregorian(jy, jm, jd)
+    return new Date(g.gy, g.gm - 1, g.gd)
   }
 
-  // تابع تبدیل میلادی به شمسی (برای فیلتر کردن)
-  const gregorianToJalali = (date) => {
-    const gy = date.getFullYear()
-    const gm = date.getMonth() + 1
-    const gd = date.getDate()
-    
-    let jy = gy - 621
-    // این یک تبدیل تقریبی است. برای دقت 100٪ باید از کتابخانه استفاده کرد
-    return { jy, jm: gm, jd: gd }
-  }
+  // ایمپورت تابع toGregorian از کتابخانه
+  const { toGregorian } = require('jalaali-js')
 
   const fetchTransactions = async () => {
     setFetching(true)
@@ -89,20 +67,18 @@ export default function Dashboard({ session }) {
     setFetching(false)
   }
 
-  // فیلتر کردن تراکنش‌ها
+  // فیلتر کردن تراکنش‌ها بر اساس تاریخ شمسی دقیق
   const getFilteredData = () => {
     return transactions.filter(tx => {
       const d = new Date(tx.transaction_date)
-      // تبدیل تقریبی تاریخ به شمسی برای مقایسه
-      const jy = d.getFullYear() - 621
-      const jm = d.getMonth() + 1
-      return jy === displayedYear && jm === displayedMonth
+      // تبدیل تاریخ میلادی به شمسی با دقت
+      const j = toJalaali(d.getFullYear(), d.getMonth() + 1, d.getDate())
+      return j.jy === displayedYear && j.jm === displayedMonth
     })
   }
 
   const filteredTransactions = getFilteredData()
 
-  // محاسبه گزارش
   const calculateFinancials = () => {
     if (filteredTransactions.length === 0) {
       setMonthlySummary({ income: 0, expense: 0, saving: 0 })
@@ -142,21 +118,21 @@ export default function Dashboard({ session }) {
 
   useEffect(() => {
     fetchTransactions()
-    // تنظیم تاریخ پیش‌فرض به امروز
     const today = new Date()
-    setJalaliYear(today.getFullYear() - 621)
-    setJalaliMonth(today.getMonth() + 1)
-    setSelectedYear(today.getFullYear() - 621)
-    setSelectedMonth(today.getMonth() + 1)
-    setDisplayedYear(today.getFullYear() - 621)
-    setDisplayedMonth(today.getMonth() + 1)
+    const j = toJalaali(today.getFullYear(), today.getMonth() + 1, today.getDate())
+    setJalaliYear(j.jy)
+    setJalaliMonth(j.jm)
+    setJalaliDay(j.jd)
+    setSelectedYear(j.jy)
+    setSelectedMonth(j.jm)
+    setDisplayedYear(j.jy)
+    setDisplayedMonth(j.jm)
   }, [])
 
   useEffect(() => {
     calculateFinancials()
   }, [displayedMonth, displayedYear, transactions])
 
-  // دکمه نمایش گزارش
   const handleApplyFilter = () => {
     setDisplayedMonth(selectedMonth)
     setDisplayedYear(selectedYear)
