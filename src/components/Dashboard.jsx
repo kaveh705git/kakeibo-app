@@ -528,7 +528,9 @@ export default function Dashboard({ session }) {
       <div className="max-w-4xl mx-auto">
         
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
-          <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
+                    <h1 className="text-xl font-bold text-gray-800">
+            داشبورد مالی {session?.user?.user_metadata?.full_name ? `- ${session.user.user_metadata.full_name}` : ''}
+          </h1>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg transition">دانلود بکاپ</button>
             <label className="flex-1 sm:flex-none text-sm bg-green-50 text-green-600 hover:bg-green-100 px-3 py-2 rounded-lg transition text-center cursor-pointer">
