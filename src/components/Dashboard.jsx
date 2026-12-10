@@ -142,19 +142,40 @@ export default function Dashboard({ session }) {
     return parseInt(englishStr, 10);
   }
 
-  const fetchCategories = async () => {
+   const fetchCategories = async () => {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
-      // خط .eq('user_id', session.user.id) را حذف کن
     
     if (error) {
       console.error('خطا در گرفتن دسته‌ها:', error)
+      return
+    }
+
+    // اگر کاربر هیچ دسته‌ای نداشت، ۴ دسته پیش‌فرض کاکیبو را برایش بساز
+    if (data.length === 0) {
+      const defaultCategories = [
+        { user_id: session.user.id, name: 'بقا (ضروری)', color: '#ef4444', type: 'expense' },
+        { user_id: session.user.id, name: 'اختیاری', color: '#f59e0b', type: 'expense' },
+        { user_id: session.user.id, name: 'فرهنگ', color: '#3b82f6', type: 'expense' },
+        { user_id: session.user.id, name: 'اضافی', color: '#8b5cf6', type: 'expense' },
+      ]
+      
+      const { error: insertError } = await supabase.from('categories').insert(defaultCategories)
+      
+      if (insertError) {
+        console.error('خطا در ساخت دسته‌های پیش‌فرض:', insertError)
+      } else {
+        // بعد از ساخت، دوباره لیست را بگیر
+        const { data: newData } = await supabase.from('categories').select('*')
+        if (newData) {
+          setCategories(newData)
+          if (newData.length > 0) setCategory(newData[0].name)
+        }
+      }
     } else {
       setCategories(data)
-      if (data.length > 0 && !category) {
-        setCategory(data[0].name)
-      }
+      if (!category) setCategory(data[0].name)
     }
   }
   const fetchTransactions = async () => {
