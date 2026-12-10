@@ -10,7 +10,7 @@ const months = [
 
 export default function Dashboard({ session }) {
   // استیت‌های فرم ثبت
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState('') // اینجا رشته ذخیره می‌کنیم
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
@@ -40,10 +40,28 @@ export default function Dashboard({ session }) {
   const [editCategory, setEditCategory] = useState('survival')
   const [editDescription, setEditDescription] = useState('')
 
-  // تبدیل شمسی به میلادی برای ثبت
+  // تابع تبدیل شمسی به میلادی
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
     return new Date(g.gy, g.gm - 1, g.gd)
+  }
+
+  // تابع فرمت‌دهی اعداد (فارسی و با کاما)
+  const formatNumber = (num) => {
+    if (!num) return ''
+    // جدا کردن کاما و تبدیل به عدد
+    const cleanNum = num.toString().replace(/,/g, '')
+    if (isNaN(cleanNum)) return ''
+    // فرمت‌دهی با جداکننده هزارگان و تبدیل به فارسی
+    return Number(cleanNum).toLocaleString('fa-IR')
+  }
+
+  // تابع تبدیل اعداد فارسی به انگلیسی برای ارسال به دیتابیس
+  const parsePersianNumber = (str) => {
+    if (!str) return 0
+    const persianDigits = '۰۱۲۳۴۵۶۷۸۹'
+    const englishDigits = '0123456789'
+    return Number(str.toString().replace(/[۰-۹]/g, d => englishDigits[persianDigits.indexOf(d)]).replace(/,/g, ''))
   }
 
   const fetchTransactions = async () => {
@@ -132,10 +150,25 @@ export default function Dashboard({ session }) {
     setDisplayedYear(selectedYear)
   }
 
+  // مدیریت تغییر مقدار فیلد مبلغ برای فرمت‌دهی همزمان
+  const handleAmountChange = (e) => {
+    const rawValue = e.target.value
+    // حذف هر کاراکتر غیر از عدد (فارسی یا انگلیسی)
+    const cleanValue = rawValue.replace(/[^0-9۰-۹]/g, '')
+    setAmount(formatNumber(cleanValue))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
     setMessage('')
+
+    const finalAmount = parsePersianNumber(amount)
+    if (finalAmount <= 0) {
+      setMessage('لطفاً یک مبلغ معتبر وارد کنید.')
+      setLoading(false)
+      return
+    }
 
     const gregorianDate = jalaliToGregorianDate(jalaliYear, jalaliMonth, jalaliDay)
     const year = gregorianDate.getFullYear()
@@ -146,7 +179,7 @@ export default function Dashboard({ session }) {
     const { error } = await supabase.from('transactions').insert([
       {
         user_id: session.user.id,
-        amount: parseFloat(amount),
+        amount: finalAmount,
         type: type,
         category: type === 'expense' ? category : 'extra',
         description: description,
@@ -167,17 +200,26 @@ export default function Dashboard({ session }) {
 
   const startEdit = (tx) => {
     setEditingTxId(tx.id)
-    setEditAmount(tx.amount)
+    // تبدیل عدد انگلیسی دیتابیس به فرمت فارسی با کاما برای نمایش در فیلد ویرایش
+    setEditAmount(Number(tx.amount).toLocaleString('fa-IR'))
     setEditType(tx.type)
     setEditCategory(tx.category)
     setEditDescription(tx.description || '')
   }
 
+  // مدیریت تغییر فیلد مبلغ در حالت ویرایش
+  const handleEditAmountChange = (e) => {
+    const rawValue = e.target.value
+    const cleanValue = rawValue.replace(/[^0-9۰-۹]/g, '')
+    setEditAmount(formatNumber(cleanValue))
+  }
+
   const saveEdit = async () => {
+    const finalAmount = parsePersianNumber(editAmount)
     const { error } = await supabase
       .from('transactions')
       .update({
-        amount: parseFloat(editAmount),
+        amount: finalAmount,
         type: editType,
         category: editType === 'expense' ? editCategory : 'extra',
         description: editDescription,
@@ -255,7 +297,15 @@ export default function Dashboard({ session }) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">مبلغ</label>
-                <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} required min="0" step="0.01" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً 50000" />
+                <input 
+                  type="text" 
+                  value={amount} 
+                  onChange={handleAmountChange} 
+                  required 
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" 
+                  placeholder="مثلاً ۵۰,۰۰۰" 
+                  dir="ltr"
+                />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
@@ -370,7 +420,14 @@ export default function Dashboard({ session }) {
                           <option value="expense">هزینه</option>
                           <option value="income">درآمد</option>
                         </select>
-                        <input type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" placeholder="مبلغ" />
+                        <input 
+                          type="text" 
+                          value={editAmount} 
+                          onChange={handleEditAmountChange} 
+                          className="w-full px-3 py-2 border rounded-lg text-sm text-left" 
+                          placeholder="مبلغ" 
+                          dir="ltr"
+                        />
                         {editType === 'expense' && (
                           <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
                             <option value="survival">بقا</option>
