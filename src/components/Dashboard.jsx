@@ -8,10 +8,6 @@ const months = [
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
 ]
 
-// آرایه‌های کمکی برای تبدیل دقیق
-const persianNumbers = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
@@ -50,33 +46,30 @@ export default function Dashboard({ session }) {
   const formatNumber = (value) => {
     const cleanValue = value.toString().replace(/[^0-9۰-۹]/g, '')
     if (cleanValue === '') return ''
-    // تبدیل فارسی به انگلیسی برای محاسبه
-    let englishValue = cleanValue
-    for (let i = 0; i < 10; i++) {
-        englishValue = englishValue.replace(new RegExp(persianNumbers[i], 'g'), englishNumbers[i])
+    let englishValue = ''
+    for (let i = 0; i < cleanValue.length; i++) {
+        const char = cleanValue[i];
+        const persianIndex = '۰۱۲۳۴۵۶۷۸۹'.indexOf(char);
+        englishValue += (persianIndex !== -1) ? persianIndex.toString() : char;
     }
     return Number(englishValue).toLocaleString('fa-IR')
   }
 
-  // تابع اصلاح شده و قطعی برای تبدیل مقدار به عدد انگلیسی
-    const getEnglishNumber = (str) => {
+  // تابع قطعی و ضدگلوله برای تبدیل به عدد انگلیسی
+  const getEnglishNumber = (str) => {
     if (!str) return 0;
-    // 1. حذف کاماها
-    let clean = str.toString().replace(/,/g, '');
-    // 2. تبدیل اعداد فارسی به انگلیسی
-    let englishValue = '';
-    for (let i = 0; i < clean.length; i++) {
-      const char = clean[i];
-      const persianIndex = persianNumbers.indexOf(char);
+    let englishStr = '';
+    for (let i = 0; i < str.length; i++) {
+      const char = str[i];
+      const persianIndex = '۰۱۲۳۴۵۶۷۸۹'.indexOf(char);
       if (persianIndex !== -1) {
-        englishValue += englishNumbers[persianIndex];
-      } else {
-        englishValue += char;
+        englishStr += persianIndex.toString();
+      } else if (char >= '0' && char <= '9') {
+        englishStr += char;
       }
     }
-    // 3. تبدیل به عدد با استفاده از parseFloat
-    const num = parseFloat(englishValue);
-    return isNaN(num) ? 0 : num;
+    if (englishStr === '') return 0;
+    return parseInt(englishStr, 10);
   }
 
   const fetchTransactions = async () => {
@@ -187,8 +180,6 @@ export default function Dashboard({ session }) {
     const month = String(gregorianDate.getMonth() + 1).padStart(2, '0')
     const day = String(gregorianDate.getDate()).padStart(2, '0')
     const dbDate = `${year}-${month}-${day}`
-
-        alert('مبلغی که به دیتابیس فرستاده می‌شود: ' + finalAmount)
 
     const { error } = await supabase.from('transactions').insert([
       {
