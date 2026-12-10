@@ -19,13 +19,17 @@ export default function Dashboard({ session }) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  // استیت‌های مربوط به لیست و گزارش
+  // استیت‌های لیست و گزارش
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
 
-  // استیت‌های ویرایش درجا (Inline Edit)
+  // استیت‌های فیلتر (جدید)
+  const [filterMonth, setFilterMonth] = useState(null) // null یعنی "همه"
+  const [filterYear, setFilterYear] = useState(null)
+
+  // استیت‌های ویرایش درجا
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
@@ -66,10 +70,33 @@ export default function Dashboard({ session }) {
       console.error('خطا در گرفتن اطلاعات:', error)
     } else {
       setTransactions(data)
-      calculateFinancials(data)
+      // اگر فیلتر تنظیم نشده باشد، به صورت خودکار جدیدترین ماه را انتخاب می‌کنیم
+      if (data.length > 0 && filterYear === null) {
+        const dates = data.map(tx => new Date(tx.transaction_date).getTime())
+        const latestDate = new Date(Math.max(...dates))
+        // تبدیل میلادی به شمسی تقریبی
+        const jy = latestDate.getFullYear() - 621
+        const jm = latestDate.getMonth() + 1
+        setFilterYear(jy)
+        setFilterMonth(jm)
+      }
     }
     setFetching(false)
   }
+
+  // فیلتر کردن داده‌ها بر اساس انتخاب کاربر
+  const getFilteredData = () => {
+    if (filterYear === null || filterMonth === null) return transactions
+    return transactions.filter(tx => {
+      const d = new Date(tx.transaction_date)
+      // تبدیل ساده میلادی به شمسی برای مقایسه
+      const txJalaliYear = d.getFullYear() - 621
+      const txJalaliMonth = d.getMonth() + 1
+      return txJalaliYear === filterYear && txJalaliMonth === filterMonth
+    })
+  }
+
+  const filteredTransactions = getFilteredData()
 
   const calculateFinancials = (data) => {
     if (!data || data.length === 0) {
@@ -78,24 +105,16 @@ export default function Dashboard({ session }) {
       return
     }
 
-    const dates = data.map(tx => new Date(tx.transaction_date).getTime())
-    const latestDate = new Date(Math.max(...dates))
-    const latestMonth = latestDate.getMonth()
-    const latestYear = latestDate.getFullYear()
-
     let monthIncome = 0
     let monthExpense = 0
     const totals = {}
 
     data.forEach(tx => {
-      const txDate = new Date(tx.transaction_date)
-      if (txDate.getMonth() === latestMonth && txDate.getFullYear() === latestYear) {
-        if (tx.type === 'income') {
-          monthIncome += Number(tx.amount)
-        } else {
-          monthExpense += Number(tx.amount)
-          totals[tx.category] = (totals[tx.category] || 0) + Number(tx.amount)
-        }
+      if (tx.type === 'income') {
+        monthIncome += Number(tx.amount)
+      } else {
+        monthExpense += Number(tx.amount)
+        totals[tx.category] = (totals[tx.category] || 0) + Number(tx.amount)
       }
     })
 
@@ -117,6 +136,11 @@ export default function Dashboard({ session }) {
 
     setChartData(dataForChart)
   }
+
+  // هر بار که فیلترها تغییر می‌کنند، گزارش را دوباره حساب کن
+  useEffect(() => {
+    calculateFinancials(filteredTransactions)
+  }, [filterMonth, filterYear, transactions])
 
   useEffect(() => {
     const today = new Date()
@@ -157,7 +181,6 @@ export default function Dashboard({ session }) {
     setLoading(false)
   }
 
-  // شروع ویرایش درجا
   const startEdit = (tx) => {
     setEditingTxId(tx.id)
     setEditAmount(tx.amount)
@@ -166,7 +189,6 @@ export default function Dashboard({ session }) {
     setEditDescription(tx.description || '')
   }
 
-  // ذخیره تغییرات ویرایش درجا
   const saveEdit = async () => {
     const { error } = await supabase
       .from('transactions')
@@ -235,6 +257,21 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
+        {/* نوار فیلتر جدید */}
+        <div className="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-center justify-between">
+          <span className="font-bold text-gray-700">مشاهده گزارش برای:</span>
+          <div className="flex gap-2">
+            <select value={filterMonth || ''} onChange={(e) => setFilterMonth(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="" disabled>انتخاب ماه</option>
+              {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+            </select>
+            <select value={filterYear || ''} onChange={(e) => setFilterYear(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="" disabled>انتخاب سال</option>
+              {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div className="bg-white rounded-2xl shadow-md p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
@@ -283,7 +320,7 @@ export default function Dashboard({ session }) {
 
           <div className="space-y-6">
             <div className="bg-white rounded-2xl shadow-md p-6">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت این ماه</h2>
+              <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت انتخاب شده</h2>
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex justify-between items-center bg-green-50 p-3 rounded-lg">
                   <span className="text-green-700 font-medium">کل درآمد</span>
@@ -301,7 +338,7 @@ export default function Dashboard({ session }) {
             </div>
 
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌های این ماه</h2>
+              <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌های انتخاب شده</h2>
               {chartData.length === 0 ? (
                 <div className="flex-1 flex items-center justify-center text-gray-500 text-center">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
               ) : (
@@ -322,17 +359,16 @@ export default function Dashboard({ session }) {
         </div>
 
         <div className="bg-white rounded-2xl shadow-md p-6">
-          <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های اخیر</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های انتخاب شده</h2>
           {fetching ? (
             <p className="text-center text-gray-500">در حال بارگذاری لیست...</p>
-          ) : transactions.length === 0 ? (
-            <p className="text-center text-gray-500">هنوز تراکنشی ثبت نکرده‌اید.</p>
+          ) : filteredTransactions.length === 0 ? (
+            <p className="text-center text-gray-500">برای این ماه تراکنشی ثبت نکرده‌اید.</p>
           ) : (
             <ul className="divide-y divide-gray-200">
-              {transactions.map((tx) => (
+              {filteredTransactions.map((tx) => (
                 <li key={tx.id} className="py-3">
                   {editingTxId === tx.id ? (
-                    // حالت ویرایش درجا
                     <div className="bg-gray-50 p-3 rounded-lg flex flex-col gap-2">
                       <div className="flex gap-2">
                         <select value={editType} onChange={(e) => setEditType(e.target.value)} className="px-2 py-1 border rounded">
@@ -356,7 +392,6 @@ export default function Dashboard({ session }) {
                       </div>
                     </div>
                   ) : (
-                    // حالت نمایش عادی
                     <div className="flex justify-between items-center">
                       <div className="flex-1">
                         <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
