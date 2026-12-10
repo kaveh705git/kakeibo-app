@@ -2,23 +2,42 @@ import { useState } from 'react'
 import { supabase } from '../supabaseClient'
 
 export default function Login() {
+  const [isSignUp, setIsSignUp] = useState(false) // حالت بین ورود و ثبت‌نام
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
     setMessage('')
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email,
-      password: password,
-    })
+    let error;
+    if (isSignUp) {
+      // ثبت‌نام
+      const { error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+      })
+      error = signUpError
+    } else {
+      // ورود
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      error = signInError
+    }
 
     if (error) {
-      setMessage('خطا در ورود: ' + error.message)
+      setMessage('خطا: ' + error.message)
+    } else {
+      if (isSignUp) {
+        setMessage('ثبت‌نام موفقیت‌آمیز بود! حالا می‌توانید وارد شوید.')
+        setIsSignUp(false) // برگشت به حالت ورود
+      }
+      // در حالت ورود، سیستم به صورت خودکار به داشبورد می‌رود
     }
     setLoading(false)
   }
@@ -29,9 +48,11 @@ export default function Login() {
         <h1 className="text-3xl font-bold text-center text-gray-800 mb-2">
           مدیریت مالی شخصی
         </h1>
-        <p className="text-center text-gray-500 mb-8">ورود به حساب کاربری</p>
+        <p className="text-center text-gray-500 mb-8">
+          {isSignUp ? 'ساخت حساب کاربری جدید' : 'ورود به حساب کاربری'}
+        </p>
 
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               ایمیل
@@ -55,6 +76,7 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              minLength={6}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               placeholder="••••••••"
             />
@@ -65,15 +87,29 @@ export default function Login() {
             disabled={loading}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50"
           >
-            {loading ? 'در حال ورود...' : 'ورود'}
+            {loading ? 'لطفاً صبر کنید...' : (isSignUp ? 'ثبت‌نام' : 'ورود')}
           </button>
         </form>
 
         {message && (
-          <div className="mt-5 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">
+          <div className={`mt-5 p-3 rounded-lg text-center text-sm ${message.includes('خطا') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
             {message}
           </div>
         )}
+
+        <div className="mt-6 text-center">
+          <button
+            onClick={() => {
+              setIsSignUp(!isSignUp)
+              setMessage('')
+            }}
+            className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+          >
+            {isSignUp 
+              ? 'حساب کاربری دارید؟ وارد شوید' 
+              : 'حساب کاربری ندارید؟ ثبت‌نام کنید'}
+          </button>
+        </div>
       </div>
     </div>
   )
