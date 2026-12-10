@@ -8,25 +8,29 @@ const months = [
 ]
 
 export default function Dashboard({ session }) {
+  // استیت‌های فرم اصلی
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
   const [category, setCategory] = useState('survival')
   const [description, setDescription] = useState('')
-  
   const [jalaliYear, setJalaliYear] = useState(1403)
   const [jalaliMonth, setJalaliMonth] = useState(9)
   const [jalaliDay, setJalaliDay] = useState(1)
-  
-  // وضعیت برای ویرایش
-  const [editingId, setEditingId] = useState(null)
-
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
+  // استیت‌های مربوط به لیست و گزارش
   const [transactions, setTransactions] = useState([])
   const [fetching, setFetching] = useState(true)
   const [chartData, setChartData] = useState([])
   const [monthlySummary, setMonthlySummary] = useState({ income: 0, expense: 0, saving: 0 })
+
+  // استیت‌های ویرایش درجا (Inline Edit)
+  const [editingTxId, setEditingTxId] = useState(null)
+  const [editAmount, setEditAmount] = useState('')
+  const [editType, setEditType] = useState('expense')
+  const [editCategory, setEditCategory] = useState('survival')
+  const [editDescription, setEditDescription] = useState('')
 
   const jalaliToGregorian = (jy, jm, jd) => {
     let gy = jy <= 979 ? 621 : 1600
@@ -131,44 +135,57 @@ export default function Dashboard({ session }) {
     const day = String(gregorianDate.getDate()).padStart(2, '0')
     const dbDate = `${year}-${month}-${day}`
 
-    const transactionData = {
-      user_id: session.user.id,
-      amount: parseFloat(amount),
-      type: type,
-      category: type === 'expense' ? category : 'extra',
-      description: description,
-      transaction_date: dbDate,
-    }
-
-    let error;
-    if (editingId) {
-      // حالت ویرایش
-      const { error: updateError } = await supabase
-        .from('transactions')
-        .update(transactionData)
-        .eq('id', editingId)
-      error = updateError
-    } else {
-      // حالت ثبت جدید
-      const { error: insertError } = await supabase
-        .from('transactions')
-        .insert([transactionData])
-      error = insertError
-    }
+    const { error } = await supabase.from('transactions').insert([
+      {
+        user_id: session.user.id,
+        amount: parseFloat(amount),
+        type: type,
+        category: type === 'expense' ? category : 'extra',
+        description: description,
+        transaction_date: dbDate,
+      },
+    ])
 
     if (error) {
       setMessage('خطا: ' + error.message)
     } else {
-      setMessage(editingId ? 'تراکنش ویرایش شد! ✅' : 'تراکنش با موفقیت ثبت شد! ✅')
+      setMessage('تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
-      setEditingId(null)
       fetchTransactions()
     }
     setLoading(false)
   }
 
-  // تابع جدید: حذف تراکنش
+  // شروع ویرایش درجا
+  const startEdit = (tx) => {
+    setEditingTxId(tx.id)
+    setEditAmount(tx.amount)
+    setEditType(tx.type)
+    setEditCategory(tx.category)
+    setEditDescription(tx.description || '')
+  }
+
+  // ذخیره تغییرات ویرایش درجا
+  const saveEdit = async () => {
+    const { error } = await supabase
+      .from('transactions')
+      .update({
+        amount: parseFloat(editAmount),
+        type: editType,
+        category: editType === 'expense' ? editCategory : 'extra',
+        description: editDescription,
+      })
+      .eq('id', editingTxId)
+
+    if (error) {
+      alert('خطا در ویرایش: ' + error.message)
+    } else {
+      setEditingTxId(null)
+      fetchTransactions()
+    }
+  }
+
   const handleDelete = async (id) => {
     if (window.confirm('آیا از حذف این تراکنش مطمئن هستید؟')) {
       const { error } = await supabase.from('transactions').delete().eq('id', id)
@@ -178,24 +195,6 @@ export default function Dashboard({ session }) {
         fetchTransactions()
       }
     }
-  }
-
-  // تابع جدید: ویرایش تراکنش
-  const handleEdit = (tx) => {
-    setEditingId(tx.id)
-    setAmount(tx.amount)
-    setType(tx.type)
-    setCategory(tx.category)
-    setDescription(tx.description || '')
-    
-    // تبدیل تاریخ میلادی دیتابیس به شمسی برای فرم
-    const d = new Date(tx.transaction_date)
-    // یک تبدیل ساده (برای دقت بالا باید از کتابخانه استفاده کرد)
-    setJalaliYear(d.getFullYear() - 621)
-    setJalaliMonth(d.getMonth() + 1)
-    setJalaliDay(d.getDate())
-    
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleBackup = () => {
@@ -238,7 +237,7 @@ export default function Dashboard({ session }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div className="bg-white rounded-2xl shadow-md p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">{editingId ? 'ویرایش تراکنش' : 'ثبت تراکنش جدید'}</h2>
+            <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex gap-2">
                 <button type="button" onClick={() => setType('expense')} className={`flex-1 py-2 rounded-lg font-medium transition ${type === 'expense' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>هزینه</button>
@@ -277,12 +276,7 @@ export default function Dashboard({ session }) {
                 <label className="block text-sm font-medium text-gray-700 mb-1">توضیحات (اختیاری)</label>
                 <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً خرید نان" />
               </div>
-              <div className="flex gap-2">
-                <button type="submit" disabled={loading} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50">{loading ? 'در حال ثبت...' : (editingId ? 'ذخیره تغییرات' : 'ثبت تراکنش')}</button>
-                {editingId && (
-                  <button type="button" onClick={() => { setEditingId(null); setAmount(''); setDescription(''); }} className="px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2.5 rounded-lg transition">لغو</button>
-                )}
-              </div>
+              <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50">{loading ? 'در حال ثبت...' : 'ثبت تراکنش'}</button>
             </form>
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
@@ -336,29 +330,57 @@ export default function Dashboard({ session }) {
           ) : (
             <ul className="divide-y divide-gray-200">
               {transactions.map((tx) => (
-                <li key={tx.id} className="py-3 flex justify-between items-center group">
-                  <div className="flex-1">
-                    <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
-                    <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
-                  </div>
-                  
-                  {/* دکمه‌های ویرایش و حذف */}
-                  <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity ml-4">
-                    <button onClick={() => handleEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
-                    <button onClick={() => handleDelete(tx.id)} className="text-red-500 hover:text-red-700 p-1" title="حذف">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </div>
+                <li key={tx.id} className="py-3">
+                  {editingTxId === tx.id ? (
+                    // حالت ویرایش درجا
+                    <div className="bg-gray-50 p-3 rounded-lg flex flex-col gap-2">
+                      <div className="flex gap-2">
+                        <select value={editType} onChange={(e) => setEditType(e.target.value)} className="px-2 py-1 border rounded">
+                          <option value="expense">هزینه</option>
+                          <option value="income">درآمد</option>
+                        </select>
+                        <input type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className="flex-1 px-2 py-1 border rounded" placeholder="مبلغ" />
+                        {editType === 'expense' && (
+                          <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="px-2 py-1 border rounded">
+                            <option value="survival">بقا</option>
+                            <option value="optional">اختیاری</option>
+                            <option value="culture">فرهنگ</option>
+                            <option value="extra">اضافی</option>
+                          </select>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <input type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="flex-1 px-2 py-1 border rounded" placeholder="توضیحات" />
+                        <button onClick={saveEdit} className="bg-green-500 text-white px-3 py-1 rounded text-sm">ذخیره</button>
+                        <button onClick={() => setEditingTxId(null)} className="bg-gray-300 text-gray-700 px-3 py-1 rounded text-sm">لغو</button>
+                      </div>
+                    </div>
+                  ) : (
+                    // حالت نمایش عادی
+                    <div className="flex justify-between items-center">
+                      <div className="flex-1">
+                        <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
+                        <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
+                      </div>
+                      
+                      <div className="flex items-center gap-2 ml-4">
+                        <button onClick={() => startEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                        <button onClick={() => handleDelete(tx.id)} className="text-red-500 hover:text-red-700 p-1" title="حذف">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
 
-                  <div dir="ltr" className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
-                    {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
-                  </div>
+                      <div dir="ltr" className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
+                        {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
