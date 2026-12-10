@@ -59,13 +59,23 @@ export default function Dashboard({ session }) {
   }
 
   // تابع اصلاح شده و قطعی برای تبدیل مقدار به عدد انگلیسی
-  const getEnglishNumber = (str) => {
+    const getEnglishNumber = (str) => {
     if (!str) return 0;
+    // 1. حذف کاماها
     let clean = str.toString().replace(/,/g, '');
-    for (let i = 0; i < 10; i++) {
-        clean = clean.replace(new RegExp(persianNumbers[i], 'g'), englishNumbers[i])
+    // 2. تبدیل اعداد فارسی به انگلیسی
+    let englishValue = '';
+    for (let i = 0; i < clean.length; i++) {
+      const char = clean[i];
+      const persianIndex = persianNumbers.indexOf(char);
+      if (persianIndex !== -1) {
+        englishValue += englishNumbers[persianIndex];
+      } else {
+        englishValue += char;
+      }
     }
-    const num = parseInt(clean, 10);
+    // 3. تبدیل به عدد با استفاده از parseFloat
+    const num = parseFloat(englishValue);
     return isNaN(num) ? 0 : num;
   }
 
