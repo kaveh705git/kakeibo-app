@@ -50,8 +50,6 @@ export default function Dashboard({ session }) {
   const [editDescription, setEditDescription] = useState('')
 
   const [activeTab, setActiveTab] = useState('form')
-  
-  // استیت جدید برای نمایش پاپ‌آپ هدف پس‌انداز در موبایل
   const [showGoalModal, setShowGoalModal] = useState(false)
 
   const jalaliToGregorianDate = (jy, jm, jd) => {
@@ -464,7 +462,6 @@ export default function Dashboard({ session }) {
   const goalProgress = savingGoal > 0 ? Math.min(100, Math.max(0, (monthlySummary.saving / savingGoal) * 100)) : 0
   const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
 
-  // محتوای کارت هدف پس‌انداز را به یک کامپوننت کوچک تبدیل می‌کنیم تا هم در دسکتاپ و هم در پاپ‌آپ موبایل استفاده شود
   const GoalCardContent = () => (
     <>
       <div className="flex justify-between items-center mb-4">
@@ -627,7 +624,6 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
-            {/* کارت هدف پس‌انداز در دسکتاپ */}
             <div className="bg-white rounded-2xl shadow-md p-6 hidden md:block">
               <GoalCardContent />
             </div>
@@ -739,7 +735,6 @@ export default function Dashboard({ session }) {
         </div>
       </div>
 
-      {/* مودال افزودن دسته‌بندی */}
       {showCategoryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
@@ -762,14 +757,10 @@ export default function Dashboard({ session }) {
         </div>
       )}
 
-      {/* مودال پاپ‌آپ هدف پس‌انداز برای موبایل */}
       {showGoalModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm relative">
-            <button 
-              onClick={() => setShowGoalModal(false)} 
-              className="absolute top-3 left-3 text-gray-400 hover:text-gray-600"
-            >
+            <button onClick={() => setShowGoalModal(false)} className="absolute top-3 left-3 text-gray-400 hover:text-gray-600">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
             <GoalCardContent />
@@ -777,7 +768,6 @@ export default function Dashboard({ session }) {
         </div>
       )}
 
-      {/* منوی شیشه‌ای پایین صفحه */}
       <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden p-4">
         <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
           
@@ -796,7 +786,6 @@ export default function Dashboard({ session }) {
             <span className="text-[10px] font-bold">تراکنش‌ها</span>
           </button>
 
-          {/* دکمه جدید برای هدف پس‌انداز */}
           <button onClick={() => setShowGoalModal(true)} className="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600 hover:bg-white/40 transition-all">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span className="text-[10px] font-bold">هدف</span>
