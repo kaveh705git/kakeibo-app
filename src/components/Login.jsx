@@ -8,6 +8,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
+  // تابع اصلی برای ورود یا ثبت‌نام
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
@@ -42,6 +43,27 @@ export default function Login() {
     setLoading(false)
   }
 
+  // تابع جدید برای فراموشی رمز عبور
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setMessage('لطفاً ابتدا ایمیل خود را در کادر بالا وارد کنید.')
+      return
+    }
+    setLoading(true)
+    setMessage('')
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://kakeibo.kaveh1.ir/reset-password',
+    })
+
+    if (error) {
+      setMessage('خطا: ' + error.message)
+    } else {
+      setMessage('لینک بازیابی به ایمیل شما ارسال شد. صندوق ورودی خود را بررسی کنید.')
+    }
+    setLoading(false)
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
@@ -64,6 +86,7 @@ export default function Login() {
               required
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               placeholder="you@example.com"
+              dir="ltr"
             />
           </div>
 
@@ -79,6 +102,7 @@ export default function Login() {
               minLength={6}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               placeholder="••••••••"
+              dir="ltr"
             />
           </div>
 
@@ -97,7 +121,7 @@ export default function Login() {
           </div>
         )}
 
-        <div className="mt-6 text-center">
+        <div className="mt-6 flex flex-col items-center gap-3">
           <button
             onClick={() => {
               setIsSignUp(!isSignUp)
@@ -108,6 +132,14 @@ export default function Login() {
             {isSignUp 
               ? 'حساب کاربری دارید؟ وارد شوید' 
               : 'حساب کاربری ندارید؟ ثبت‌نام کنید'}
+          </button>
+
+          <button
+            onClick={handleForgotPassword}
+            disabled={loading}
+            className="text-gray-500 hover:text-gray-700 text-sm"
+          >
+            رمز عبور را فراموش کرده‌اید؟
           </button>
         </div>
       </div>
