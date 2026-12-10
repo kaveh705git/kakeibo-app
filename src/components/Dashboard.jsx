@@ -146,7 +146,7 @@ export default function Dashboard({ session }) {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
-      .eq('user_id', session.user.id)
+      // خط .eq('user_id', session.user.id) را حذف کن
     
     if (error) {
       console.error('خطا در گرفتن دسته‌ها:', error)
@@ -157,7 +157,6 @@ export default function Dashboard({ session }) {
       }
     }
   }
-
   const fetchTransactions = async () => {
     setFetching(true)
     const { data, error } = await supabase
