@@ -239,6 +239,7 @@ export default function Dashboard({ session }) {
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
+        {/* هدر */}
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <div className="flex gap-2">
@@ -247,21 +248,10 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* نوار فیلتر با دکمه نمایش */}
-        <div className="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-center justify-between">
-          <span className="font-bold text-gray-700">مشاهده گزارش برای:</span>
-          <div className="flex gap-2 flex-wrap">
-            <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-              {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-            </select>
-            <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-              {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
-            <button onClick={handleApplyFilter} className="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition">نمایش گزارش</button>
-          </div>
-        </div>
-
+        {/* بخش اصلی: در دسکتاپ دو ستون، در موبایل یک ستون */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          
+          {/* ستون اول: فرم ثبت */}
           <div className="bg-white rounded-2xl shadow-md p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -307,7 +297,39 @@ export default function Dashboard({ session }) {
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
+          {/* ستون دوم: نوار فیلتر (در موبایل به زیر فرم می‌رود، در دسکتاپ کنار خلاصه) */}
           <div className="space-y-6">
+            
+            {/* نوار فیلتر - اینجا قرار گرفته است */}
+            <div className="bg-white p-4 rounded-xl shadow-sm">
+              <div className="flex flex-col md:flex-row md:items-center gap-3">
+                <span className="font-bold text-gray-700 whitespace-nowrap">مشاهده گزارش برای:</span>
+                <div className="flex flex-1 gap-2">
+                  <select 
+                    value={selectedMonth} 
+                    onChange={(e) => setSelectedMonth(Number(e.target.value))} 
+                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                  >
+                    {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+                  </select>
+                  <select 
+                    value={selectedYear} 
+                    onChange={(e) => setSelectedYear(Number(e.target.value))} 
+                    className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                  >
+                    {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </div>
+                <button 
+                  onClick={handleApplyFilter} 
+                  className="w-full md:w-auto bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition whitespace-nowrap"
+                >
+                  نمایش گزارش
+                </button>
+              </div>
+            </div>
+
+            {/* خلاصه وضعیت */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
@@ -326,10 +348,11 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
+            {/* گزارش هزینه‌ها (نمودار) */}
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-gray-500 text-center">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
+                <div className="flex-1 flex items-center justify-center text-gray-500 text-center py-8">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
               ) : (
                 <div className="flex-1 flex items-center justify-center" style={{ direction: 'ltr' }}>
                   <ResponsiveContainer width="100%" height={200}>
@@ -347,6 +370,7 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
+        {/* لیست تراکنش‌ها */}
         <div className="bg-white rounded-2xl shadow-md p-6">
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
           {fetching ? (
@@ -381,27 +405,29 @@ export default function Dashboard({ session }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
                       <div className="flex-1">
                         <p className="font-medium text-gray-800">{tx.description || 'بدون توضیحات'}</p>
                         <p className="text-xs text-gray-500 mt-1">{tx.type === 'expense' ? getCategoryName(tx.category) : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
                       </div>
                       
-                      <div className="flex items-center gap-2 ml-4">
-                        <button onClick={() => startEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button onClick={() => handleDelete(tx.id)} className="text-red-500 hover:text-red-700 p-1" title="حذف">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
+                      <div className="flex items-center justify-between w-full md:w-auto gap-2 mt-2 md:mt-0">
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => startEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                          <button onClick={() => handleDelete(tx.id)} className="text-red-500 hover:text-red-700 p-1" title="حذف">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
 
-                      <div dir="ltr" className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
-                        {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
+                        <div dir="ltr" className={`font-bold flex items-center ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
+                          {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
+                        </div>
                       </div>
                     </div>
                   )}
