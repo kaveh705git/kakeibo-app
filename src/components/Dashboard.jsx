@@ -40,6 +40,11 @@ export default function Dashboard({ session }) {
 
   const [yearlyChartData, setYearlyChartData] = useState([])
 
+  // استیت‌های جدید برای هدف پس‌انداز
+  const [savingGoal, setSavingGoal] = useState(0)
+  const [isEditingGoal, setIsEditingGoal] = useState(false)
+  const [goalInput, setGoalInput] = useState('')
+
   const [editingTxId, setEditingTxId] = useState(null)
   const [editAmount, setEditAmount] = useState('')
   const [editType, setEditType] = useState('expense')
@@ -112,6 +117,25 @@ export default function Dashboard({ session }) {
       calculateYearlyData(data)
     }
     setFetching(false)
+  }
+
+  // تابع جدید برای خواندن هدف پس‌انداز
+  const fetchSavingGoal = async () => {
+    const { data, error } = await supabase
+      .from('savings_goals')
+      .select('target_amount')
+      .eq('user_id', session.user.id)
+      .eq('year', displayedYear)
+      .eq('month', displayedMonth)
+      .maybeSingle()
+
+    if (error) {
+      console.error('خطا در گرفتن هدف:', error)
+    } else if (data) {
+      setSavingGoal(Number(data.target_amount))
+    } else {
+      setSavingGoal(0)
+    }
   }
 
   const getFilteredData = () => {
@@ -213,6 +237,7 @@ export default function Dashboard({ session }) {
   useEffect(() => {
     calculateFinancials()
     calculateYearlyData(transactions)
+    fetchSavingGoal() // هر بار که ماه عوض شد، هدف را بگیر
   }, [displayedMonth, displayedYear, transactions, categories])
 
   const handleApplyFilter = () => {
@@ -223,6 +248,11 @@ export default function Dashboard({ session }) {
   const handleAmountChange = (e) => {
     const formatted = formatNumber(e.target.value)
     setAmount(formatted)
+  }
+
+  const handleGoalInputChange = (e) => {
+    const formatted = formatNumber(e.target.value)
+    setGoalInput(formatted)
   }
 
   const handleSubmit = async (e) => {
@@ -285,6 +315,32 @@ export default function Dashboard({ session }) {
       setNewCategoryName('')
       setShowCategoryModal(false)
       fetchCategories()
+    }
+  }
+
+  // تابع جدید برای ذخیره هدف پس‌انداز
+  const handleSaveGoal = async () => {
+    const targetAmount = getEnglishNumber(goalInput)
+    if (targetAmount <= 0) {
+      alert('لطفاً یک مبلغ معتبر وارد کنید.')
+      return
+    }
+
+    // آپدیت یا درج
+    const { error } = await supabase
+      .from('savings_goals')
+      .upsert({
+        user_id: session.user.id,
+        year: displayedYear,
+        month: displayedMonth,
+        target_amount: targetAmount
+      }, { onConflict: 'user_id, year, month' })
+
+    if (error) {
+      alert('خطا در ذخیره هدف: ' + error.message)
+    } else {
+      setSavingGoal(targetAmount)
+      setIsEditingGoal(false)
     }
   }
 
@@ -407,6 +463,10 @@ export default function Dashboard({ session }) {
     return new Date(dateString).toLocaleDateString('fa-IR')
   }
 
+  // محاسبه درصد پیشرفت هدف
+  const goalProgress = savingGoal > 0 ? Math.min(100, Math.max(0, (monthlySummary.saving / savingGoal) * 100)) : 0
+  const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
+
   return (
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
@@ -508,6 +568,47 @@ export default function Dashboard({ session }) {
               </div>
             </div>
 
+            {/* کارت هدف پس‌انداز - جدید */}
+            <div className="bg-white rounded-2xl shadow-md p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
+                {!isEditingGoal && (
+                  <button onClick={() => { setGoalInput(savingGoal > 0 ? savingGoal.toLocaleString('fa-IR') : ''); setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
+                    {savingGoal > 0 ? 'ویرایش' : 'تعیین هدف'}
+                  </button>
+                )}
+              </div>
+              
+              {isEditingGoal ? (
+                <div className="flex gap-2">
+                  <input type="text" value={goalInput} onChange={handleGoalInputChange} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" placeholder="مثلاً ۵,۰۰۰,۰۰۰" dir="ltr" />
+                  <button onClick={handleSaveGoal} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
+                  <button onClick={() => setIsEditingGoal(false)} className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
+                </div>
+              ) : savingGoal > 0 ? (
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-gray-600">پیشرفت</span>
+                    <span className="font-bold text-blue-600">{goalProgress.toFixed(0)}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-4 mb-3">
+                    <div className="bg-blue-600 h-4 rounded-full transition-all duration-500" style={{ width: `${goalProgress}%` }}></div>
+                  </div>
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>پس‌انداز فعلی: {monthlySummary.saving.toLocaleString('fa-IR')} تومان</span>
+                    <span>هدف: {savingGoal.toLocaleString('fa-IR')} تومان</span>
+                  </div>
+                  {goalProgress >= 100 ? (
+                    <p className="mt-2 text-xs text-green-600 font-bold">🎉 تبریک! به هدف پس‌انداز این ماه رسیدی!</p>
+                  ) : (
+                    <p className="mt-2 text-xs text-gray-500">برای رسیدن به هدف، {goalRemaining.toLocaleString('fa-IR')} تومان دیگر نیاز داری.</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">هنوز هدفی برای این ماه تعیین نکرده‌اید.</p>
+              )}
+            </div>
+
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
@@ -527,7 +628,6 @@ export default function Dashboard({ session }) {
               )}
             </div>
 
-            {/* نمودار خطی سالانه - اینجا قرار گرفته است */}
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">روند سالانه (سال {displayedYear})</h2>
               <div style={{ direction: 'ltr' }}>
