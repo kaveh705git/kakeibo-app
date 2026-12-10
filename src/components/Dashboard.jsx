@@ -8,6 +8,10 @@ const months = [
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
 ]
 
+// آرایه‌های کمکی برای تبدیل دقیق
+const persianNumbers = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
@@ -38,29 +42,29 @@ export default function Dashboard({ session }) {
 
   const [activeTab, setActiveTab] = useState('form')
 
-  // تبدیل شمسی به میلادی
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
     return new Date(g.gy, g.gm - 1, g.gd)
   }
 
-  // تابع فرمت‌دهی برای نمایش (فارسی با کاما)
   const formatNumber = (value) => {
     const cleanValue = value.toString().replace(/[^0-9۰-۹]/g, '')
     if (cleanValue === '') return ''
     // تبدیل فارسی به انگلیسی برای محاسبه
-    const englishValue = cleanValue.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    let englishValue = cleanValue
+    for (let i = 0; i < 10; i++) {
+        englishValue = englishValue.replace(new RegExp(persianNumbers[i], 'g'), englishNumbers[i])
+    }
     return Number(englishValue).toLocaleString('fa-IR')
   }
 
-  // تابع نهایی و مطمئن برای تبدیل مقدار به عدد انگلیسی
+  // تابع اصلاح شده و قطعی برای تبدیل مقدار به عدد انگلیسی
   const getEnglishNumber = (str) => {
     if (!str) return 0;
-    // 1. حذف کاما
-    let clean = str.replace(/,/g, '');
-    // 2. تبدیل اعداد فارسی به انگلیسی
-    clean = clean.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-    // 3. تبدیل به عدد
+    let clean = str.toString().replace(/,/g, '');
+    for (let i = 0; i < 10; i++) {
+        clean = clean.replace(new RegExp(persianNumbers[i], 'g'), englishNumbers[i])
+    }
     const num = parseInt(clean, 10);
     return isNaN(num) ? 0 : num;
   }
@@ -160,11 +164,10 @@ export default function Dashboard({ session }) {
     setLoading(true)
     setMessage('')
 
-    // استفاده از تابع مطمئن برای تبدیل
     const finalAmount = getEnglishNumber(amount)
     
     if (finalAmount <= 0) {
-      setMessage('لطفاً یک مبلغ معتبر وارد کنید (بزرگتر از صفر).')
+      setMessage('لطفاً یک مبلغ معتبر وارد کنید.')
       setLoading(false)
       return
     }
@@ -277,7 +280,6 @@ export default function Dashboard({ session }) {
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
         
-        {/* هدر */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
           <div className="flex gap-2 w-full sm:w-auto">
@@ -286,10 +288,8 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* بدنه اصلی */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           
-          {/* فرم ثبت */}
           <div className={`${activeTab === 'form' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
             <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -343,7 +343,6 @@ export default function Dashboard({ session }) {
             {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
           </div>
 
-          {/* فیلتر و گزارش */}
           <div className={`${activeTab === 'report' ? 'block' : 'hidden'} md:block space-y-6`}>
             <div className="bg-white p-4 rounded-xl shadow-sm">
               <div className="flex flex-col gap-3">
@@ -399,7 +398,6 @@ export default function Dashboard({ session }) {
           </div>
         </div>
 
-        {/* لیست تراکنش‌ها */}
         <div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
           {fetching ? (
@@ -474,7 +472,6 @@ export default function Dashboard({ session }) {
         </div>
       </div>
 
-      {/* منوی شیشه‌ای پایین صفحه */}
       <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden p-4">
         <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
           
