@@ -8,6 +8,9 @@ const months = [
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
 ]
 
+const persianNumbers = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
 export default function Dashboard({ session }) {
   const [amount, setAmount] = useState('')
   const [type, setType] = useState('expense')
@@ -55,7 +58,6 @@ export default function Dashboard({ session }) {
     return Number(englishValue).toLocaleString('fa-IR')
   }
 
-  // تابع قطعی و ضدگلوله برای تبدیل به عدد انگلیسی
   const getEnglishNumber = (str) => {
     if (!str) return 0;
     let englishStr = '';
@@ -265,6 +267,52 @@ export default function Dashboard({ session }) {
     URL.revokeObjectURL(url)
   }
 
+  // تابع جدید: بازیابی از بکاپ
+  const handleRestore = (event) => {
+    const file = event.target.files[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = async (e) => {
+      try {
+        const data = JSON.parse(e.target.result)
+        if (!Array.isArray(data)) {
+          alert('فایل نامعتبر است. باید یک آرایه از تراکنش‌ها باشد.')
+          return
+        }
+
+        if (window.confirm(`آیا از بازیابی ${data.length} تراکنش مطمئن هستید؟ این کار تراکنش‌های تکراری را ایجاد می‌کند.`)) {
+          setLoading(true)
+          
+          // آماده‌سازی داده‌ها برای ارسال
+          const transactionsToInsert = data.map(tx => ({
+            user_id: session.user.id,
+            amount: Number(tx.amount),
+            type: tx.type,
+            category: tx.category,
+            description: tx.description,
+            transaction_date: tx.transaction_date,
+          }))
+
+          const { error } = await supabase.from('transactions').insert(transactionsToInsert)
+
+          if (error) {
+            alert('خطا در بازیابی: ' + error.message)
+          } else {
+            alert('بازیابی با موفقیت انجام شد!')
+            fetchTransactions()
+          }
+          setLoading(false)
+        }
+      } catch (err) {
+        alert('خطا در خواندن فایل: ' + err.message)
+      }
+    }
+    reader.readAsText(file)
+    // پاک کردن مقدار اینپوت برای اینکه بتوانیم دوباره فایل انتخاب کنیم
+    event.target.value = null
+  }
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
   }
@@ -285,9 +333,21 @@ export default function Dashboard({ session }) {
         
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی</h1>
-          <div className="flex gap-2 w-full sm:w-auto">
-            <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-lg transition">دانلود بکاپ</button>
-            <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-4 py-2 rounded-lg transition">خروج</button>
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg transition">دانلود بکاپ</button>
+            
+            {/* دکمه بازیابی با استفاده از input مخفی */}
+            <label className="flex-1 sm:flex-none text-sm bg-green-50 text-green-600 hover:bg-green-100 px-3 py-2 rounded-lg transition text-center cursor-pointer">
+              بازیابی بکاپ
+              <input 
+                type="file" 
+                accept=".json" 
+                onChange={handleRestore} 
+                className="hidden" 
+              />
+            </label>
+
+            <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 rounded-lg transition">خروج</button>
           </div>
         </div>
 
