@@ -529,19 +529,32 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
 
           <div className={`${activeTab === 'report' ? 'block' : 'hidden'} md:block space-y-6`}>
             <div className="bg-white p-4 rounded-xl shadow-sm">
-              <div className="flex flex-col gap-3">
-                <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="flex-1 px-2 py-2 border rounded-lg text-sm">
-                    {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-                  </select>
-                  <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="flex-1 px-2 py-2 border rounded-lg text-sm">
-                    {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                  <button onClick={handleApplyFilter} className="w-full sm:w-auto bg-gray-800 text-white px-4 py-2 rounded-lg font-medium">نمایش گزارش</button>
-                </div>
-              </div>
-            </div>
+  <div className="flex flex-col gap-3">
+    <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
+    <div className="flex flex-row gap-2 items-center">
+      <select 
+        value={selectedMonth} 
+        onChange={(e) => setSelectedMonth(Number(e.target.value))} 
+        className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+      >
+        {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+      </select>
+      <select 
+        value={selectedYear} 
+        onChange={(e) => setSelectedYear(Number(e.target.value))} 
+        className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+      >
+        {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+      </select>
+      <button 
+        onClick={handleApplyFilter} 
+        className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white px-2 py-2 rounded-lg font-medium transition text-sm whitespace-nowrap"
+      >
+        نمایش
+      </button>
+    </div>
+  </div>
+</div>
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
