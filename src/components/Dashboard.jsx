@@ -603,17 +603,28 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
 
 {/* نوار فیلتر تاریخ برای تب تراکنش‌ها */}
 <div className="bg-gray-50 p-4 rounded-xl mb-4">
-  <div className="flex flex-col gap-3">
-    <span className="font-bold text-gray-700 text-sm">مشاهده تراکنش‌های:</span>
-    <div className="flex flex-col sm:flex-row gap-2">
-      <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-        {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-      </select>
-      <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-        {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
-      </select>
-      <button onClick={handleApplyFilter} className="w-full sm:w-auto bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition whitespace-nowrap">نمایش</button>
-    </div>
+  <div className="flex flex-row gap-2 items-center">
+  <select 
+    value={selectedMonth} 
+    onChange={(e) => setSelectedMonth(Number(e.target.value))} 
+    className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-xs"
+  >
+    {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+  </select>
+  <select 
+    value={selectedYear} 
+    onChange={(e) => setSelectedYear(Number(e.target.value))} 
+    className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-xs"
+  >
+    {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+  </select>
+  <button 
+    onClick={handleApplyFilter} 
+    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white px-2 py-2 rounded-lg font-medium transition text-xs whitespace-nowrap"
+  >
+    نمایش
+  </button>
+</div>
   </div>
 </div>
           <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
