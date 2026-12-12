@@ -466,17 +466,34 @@ export default function Dashboard({ session }) {
     }
   }
 
-  const handleBackup = () => {
+    const handleBackup = () => {
     const dataStr = JSON.stringify(transactions, null, 2)
     const blob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+
+    // بررسی اینکه آیا در محیط اپلیکیشن Median هستیم یا نه
+    if (window.Median && window.Median.share && window.Median.share.downloadFile) {
+      // تبدیل Blob به Base64 برای ارسال به اپلیکیشن
+      const reader = new FileReader();
+      reader.onload = function() {
+        const base64data = reader.result;
+        window.Median.share.downloadFile({
+          url: base64data,
+          filename: `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`,
+          open: true // این گزینه باعث می‌شود بلافاصله بعد از دانلود باز شود
+        });
+      };
+      reader.readAsDataURL(blob);
+    } else {
+      // کد قبلی برای مرورگر (وقتی در وب‌سایت معمولی هستیم)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    }
   }
 
   const handleRestore = (event) => {
