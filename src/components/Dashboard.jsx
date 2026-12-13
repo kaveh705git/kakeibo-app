@@ -403,12 +403,12 @@ export default function Dashboard({ session }) {
     }
   }
 
-       const handleBackup = async () => {
+         const handleBackup = async () => {
     const dataStr = JSON.stringify(transactions, null, 2)
     const fileName = `backup-${session.user.id}-${Date.now()}.json`
     
     // ۱. آپلود فایل به Supabase Storage
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
       .from('backups')
       .upload(fileName, dataStr, { contentType: 'application/json' })
 
@@ -417,25 +417,30 @@ export default function Dashboard({ session }) {
       return
     }
 
-    // ۲. گرفتن لینک عمومی فایل
-    const { data: urlData } = supabase.storage
+    // ۲. ساخت لینک امضاشده (Signed URL) با اعتبار ۶۰ ثانیه
+    const { data: signedUrlData, error: signedUrlError } = await supabase.storage
       .from('backups')
-      .getPublicUrl(fileName)
+      .createSignedUrl(fileName, 60)
 
-    const downloadUrl = urlData.publicUrl
+    if (signedUrlError) {
+      alert('خطا در ساخت لینک دانلود: ' + signedUrlError.message)
+      return
+    }
 
-    // ۳. ارسال لینک به اپلیکیشن Median یا باز کردن در مرورگر
+    const downloadUrl = signedUrlData.signedUrl
+
+    // ۳. ارسال لینک به اپلیکیشن Median برای دانلود در گوشی
     if (window.Median && window.Median.share && window.Median.share.downloadFile) {
       window.Median.share.downloadFile({
         url: downloadUrl,
-        filename: `kakeibo-backup.json`,
+        filename: `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`,
         open: true
       });
     } else {
       // برای مرورگر
       const link = document.createElement('a')
       link.href = downloadUrl
-      link.download = `kakeibo-backup.json`
+      link.download = `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`
       link.click()
     }
   }
