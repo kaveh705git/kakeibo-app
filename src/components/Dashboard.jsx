@@ -526,16 +526,16 @@ export default function Dashboard({ session }) {
   return (
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 bg-white p-4 rounded-xl shadow-sm">
-          <h1 className="text-xl font-bold text-gray-800">داشبورد مالی {userName ? `- ${userName}` : ''}</h1>
-
-                    {/* دکمه پشتیبانی */}
+                <div className="flex justify-between items-center mb-4 bg-white p-3 rounded-xl shadow-sm">
+          <h1 className="text-lg font-bold text-gray-800">داشبورد مالی {userName ? `- ${userName}` : ''}</h1>
+          
+          {/* دکمه پشتیبانی */}
           <button 
             onClick={() => window.open('https://wa.me/989182716632', '_blank')}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-green-50 text-green-600 hover:bg-green-100 transition shadow-sm"
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-green-50 text-green-600 hover:bg-green-100 transition shadow-sm"
             title="پشتیبانی"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
             </svg>
           </button>
