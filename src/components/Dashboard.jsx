@@ -613,7 +613,7 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
         </div>
 
         {/* نوار فیلتر تاریخ (جدا از کادر تراکنش‌ها) */}
-<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm mb-4`}>
+<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm mt-2 mb-6`}>
   <div className="flex flex-col gap-3">
     <span className="font-bold text-gray-700 text-sm">مشاهده تراکنش‌های:</span>
     <div className="flex flex-row gap-2 items-center">
