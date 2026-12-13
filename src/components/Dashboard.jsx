@@ -403,35 +403,42 @@ export default function Dashboard({ session }) {
     }
   }
 
-  const handleBackup = () => {
+       const handleBackup = async () => {
     const dataStr = JSON.stringify(transactions, null, 2)
-    const blob = new Blob([dataStr], { type: 'application/json' })
+    const fileName = `backup-${session.user.id}-${Date.now()}.json`
+    
+    // ۱. آپلود فایل به Supabase Storage
+    const { data, error } = await supabase.storage
+      .from('backups')
+      .upload(fileName, dataStr, { contentType: 'application/json' })
 
-    // بررسی اینکه آیا در محیط اپلیکیشن Median هستیم یا نه
+    if (error) {
+      alert('خطا در آپلود فایل: ' + error.message)
+      return
+    }
+
+    // ۲. گرفتن لینک عمومی فایل
+    const { data: urlData } = supabase.storage
+      .from('backups')
+      .getPublicUrl(fileName)
+
+    const downloadUrl = urlData.publicUrl
+
+    // ۳. ارسال لینک به اپلیکیشن Median یا باز کردن در مرورگر
     if (window.Median && window.Median.share && window.Median.share.downloadFile) {
-      const reader = new FileReader();
-      reader.onload = function() {
-        const base64data = reader.result;
-        window.Median.share.downloadFile({
-          url: base64data,
-          filename: `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`,
-          open: true
-        });
-      };
-      reader.readAsDataURL(blob);
+      window.Median.share.downloadFile({
+        url: downloadUrl,
+        filename: `kakeibo-backup.json`,
+        open: true
+      });
     } else {
-      // کد قبلی برای مرورگر
-      const url = URL.createObjectURL(blob)
+      // برای مرورگر
       const link = document.createElement('a')
-      link.href = url
-      link.download = `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`
-      document.body.appendChild(link)
+      link.href = downloadUrl
+      link.download = `kakeibo-backup.json`
       link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
     }
   }
-
   const handleRestore = (event) => {
     const file = event.target.files[0]
     if (!file) return
