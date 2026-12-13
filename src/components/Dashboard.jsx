@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { toJalaali, toGregorian } from 'jalaali-js'
+import Account from './Account' // اضافه کردن ایمپورت صفحه حساب
 
 const months = [
   "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -103,6 +104,9 @@ export default function Dashboard({ session }) {
   const [editDescription, setEditDescription] = useState('')
 
   const [activeTab, setActiveTab] = useState('form')
+  
+  // استیت جدید برای نمایش صفحه حساب کاربری
+  const [showAccount, setShowAccount] = useState(false) 
 
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
@@ -403,11 +407,10 @@ export default function Dashboard({ session }) {
     }
   }
 
-    const handleBackup = async () => {
+  const handleBackup = async () => {
     const dataStr = JSON.stringify(transactions, null, 2)
     const fileName = `backup-${session.user.id}-${Date.now()}.json`
     
-    // ۱. آپلود فایل به Supabase Storage
     const { error } = await supabase.storage
       .from('backups')
       .upload(fileName, dataStr, { contentType: 'application/json' })
@@ -417,14 +420,12 @@ export default function Dashboard({ session }) {
       return
     }
 
-    // ۲. گرفتن لینک عمومی مستقیم (Public URL)
     const { data: urlData } = supabase.storage
       .from('backups')
       .getPublicUrl(fileName)
 
     const downloadUrl = urlData.publicUrl + '?download'
 
-    // ۳. ارسال لینک به اپلیکیشن Median برای دانلود در گوشی
     if (window.Median && window.Median.share && window.Median.share.downloadFile) {
       window.Median.share.downloadFile({
         url: downloadUrl,
@@ -432,14 +433,12 @@ export default function Dashboard({ session }) {
         open: true
       });
     } else {
-      // برای مرورگر
       const link = document.createElement('a')
       link.href = downloadUrl
       link.download = `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`
       link.click()
     }
-  }      
-
+  }
 
   const handleRestore = (event) => {
     const file = event.target.files[0]
@@ -489,19 +488,16 @@ export default function Dashboard({ session }) {
   const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
   const userName = session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'کاربر'
 
+  // نمایش صفحه حساب کاربری در صورت انتخاب
+  if (showAccount) {
+    return <Account session={session} onLogout={handleLogout} handleBackup={handleBackup} handleRestore={handleRestore} onBack={() => setShowAccount(false)} />
+  }
+
   return (
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی {userName ? `- ${userName}` : ''}</h1>
-          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-            <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg">دانلود بکاپ</button>
-            <label className="flex-1 sm:flex-none text-sm bg-green-50 text-green-600 hover:bg-green-100 px-3 py-2 rounded-lg text-center cursor-pointer">
-              بازیابی بکاپ
-              <input type="file" accept=".json" onChange={handleRestore} className="hidden" />
-            </label>
-            <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 rounded-lg">خروج</button>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -754,6 +750,10 @@ export default function Dashboard({ session }) {
           <button onClick={() => setActiveTab('goal')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl ${activeTab === 'goal' ? 'bg-white/60 text-blue-600' : 'text-gray-600'}`}>
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span className="text-[10px] font-bold">هدف</span>
+          </button>
+          <button onClick={() => setShowAccount(true)} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+            <span className="text-[10px] font-bold">حساب</span>
           </button>
         </div>
       </div>
