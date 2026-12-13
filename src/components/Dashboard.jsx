@@ -612,8 +612,9 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
           </div>
         </div>
 
-        {/* نوار فیلتر تاریخ (جدا از کادر تراکنش‌ها) */}
-<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm mt-0 mb-6`}>
+
+{/* نوار فیلتر تاریخ (جدا از کادر تراکنش‌ها) */}
+<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm -mt-6 mb-4`}>
   <div className="flex flex-col gap-3">
     <span className="font-bold text-gray-700 text-sm">مشاهده تراکنش‌های:</span>
     <div className="flex flex-row gap-2 items-center">
@@ -640,6 +641,7 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
     </div>
   </div>
 </div>
+
 
 {/* کادر اصلی لیست تراکنش‌ها */}
 <div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
