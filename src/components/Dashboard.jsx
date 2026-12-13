@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { toJalaali, toGregorian } from 'jalaali-js'
@@ -8,17 +8,13 @@ const months = [
   "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
 ]
 
-const persianNumbers = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-const englishNumbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-
-// کامپوننت جداگانه برای کارت هدف (برای جلوگیری از بسته شدن کیبورد)
 const GoalCardContent = ({ 
   isEditingGoal, setIsEditingGoal, 
   savingGoal, goalInput, handleGoalInputChange, 
   handleSaveGoal, goalProgress, monthlySummary, 
   goalRemaining 
 }) => (
-  <>
+  <div className="bg-white rounded-2xl shadow-md p-6">
     <div className="flex justify-between items-center mb-4">
       <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
       {!isEditingGoal && (
@@ -65,7 +61,7 @@ const GoalCardContent = ({
     ) : (
       <p className="text-sm text-gray-500">هنوز هدفی برای این ماه تعیین نکرده‌اید.</p>
     )}
-  </>
+  </div>
 )
 
 export default function Dashboard({ session }) {
@@ -107,7 +103,6 @@ export default function Dashboard({ session }) {
   const [editDescription, setEditDescription] = useState('')
 
   const [activeTab, setActiveTab] = useState('form')
-  const [showGoalSheet, setShowGoalSheet] = useState(false)
 
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
@@ -142,17 +137,9 @@ export default function Dashboard({ session }) {
     return parseInt(englishStr, 10);
   }
 
-   const fetchCategories = async () => {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-    
-    if (error) {
-      console.error('خطا در گرفتن دسته‌ها:', error)
-      return
-    }
-
-    // اگر کاربر هیچ دسته‌ای نداشت، ۴ دسته پیش‌فرض کاکیبو را برایش بساز
+  const fetchCategories = async () => {
+    const { data, error } = await supabase.from('categories').select('*')
+    if (error) return
     if (data.length === 0) {
       const defaultCategories = [
         { user_id: session.user.id, name: 'بقا (ضروری)', color: '#ef4444', type: 'expense' },
@@ -160,13 +147,8 @@ export default function Dashboard({ session }) {
         { user_id: session.user.id, name: 'فرهنگ', color: '#3b82f6', type: 'expense' },
         { user_id: session.user.id, name: 'اضافی', color: '#8b5cf6', type: 'expense' },
       ]
-      
       const { error: insertError } = await supabase.from('categories').insert(defaultCategories)
-      
-      if (insertError) {
-        console.error('خطا در ساخت دسته‌های پیش‌فرض:', insertError)
-      } else {
-        // بعد از ساخت، دوباره لیست را بگیر
+      if (!insertError) {
         const { data: newData } = await supabase.from('categories').select('*')
         if (newData) {
           setCategories(newData)
@@ -178,6 +160,7 @@ export default function Dashboard({ session }) {
       if (!category) setCategory(data[0].name)
     }
   }
+
   const fetchTransactions = async () => {
     setFetching(true)
     const { data, error } = await supabase
@@ -187,7 +170,7 @@ export default function Dashboard({ session }) {
       .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('خطا در گرفتن اطلاعات:', error)
+      console.error('خطا:', error)
     } else {
       setTransactions(data)
       calculateYearlyData(data)
@@ -204,9 +187,7 @@ export default function Dashboard({ session }) {
       .eq('month', displayedMonth)
       .maybeSingle()
 
-    if (error) {
-      console.error('خطا در گرفتن هدف:', error)
-    } else if (data) {
+    if (!error && data) {
       setSavingGoal(Number(data.target_amount))
     } else {
       setSavingGoal(0)
@@ -229,11 +210,9 @@ export default function Dashboard({ session }) {
       setChartData([])
       return
     }
-
     let monthIncome = 0
     let monthExpense = 0
     const totals = {}
-
     filteredTransactions.forEach(tx => {
       if (tx.type === 'income') {
         monthIncome += Number(tx.amount)
@@ -242,13 +221,11 @@ export default function Dashboard({ session }) {
         totals[tx.category] = (totals[tx.category] || 0) + Number(tx.amount)
       }
     })
-
     setMonthlySummary({
       income: monthIncome,
       expense: monthExpense,
       saving: monthIncome - monthExpense
     })
-
     const dataForChart = Object.keys(totals).map(catName => {
       const cat = categories.find(c => c.name === catName)
       return {
@@ -257,21 +234,17 @@ export default function Dashboard({ session }) {
         color: cat ? cat.color : '#9ca3af'
       }
     }).filter(item => item.value > 0)
-
     setChartData(dataForChart)
   }
 
   const calculateYearlyData = (allTransactions) => {
     const yearlyTotals = {}
-    
     allTransactions.forEach(tx => {
       const d = new Date(tx.transaction_date)
       const j = toJalaali(d.getFullYear(), d.getMonth() + 1, d.getDate())
-      
       if (!yearlyTotals[j.jy]) {
         yearlyTotals[j.jy] = Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }))
       }
-      
       const monthIndex = j.jm - 1
       if (tx.type === 'income') {
         yearlyTotals[j.jy][monthIndex].income += Number(tx.amount)
@@ -279,11 +252,9 @@ export default function Dashboard({ session }) {
         yearlyTotals[j.jy][monthIndex].expense += Number(tx.amount)
       }
     })
-
     const finalData = []
     const targetYear = displayedYear
     const monthsData = yearlyTotals[targetYear] || Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }))
-    
     months.forEach((monthName, index) => {
       finalData.push({
         name: monthName,
@@ -291,7 +262,6 @@ export default function Dashboard({ session }) {
         expense: monthsData[index].expense,
       })
     })
-    
     setYearlyChartData(finalData)
   }
 
@@ -321,48 +291,38 @@ export default function Dashboard({ session }) {
   }
 
   const handleAmountChange = (e) => {
-    const formatted = formatNumber(e.target.value)
-    setAmount(formatted)
+    setAmount(formatNumber(e.target.value))
   }
 
   const handleGoalInputChange = (e) => {
-    const formatted = formatNumber(e.target.value)
-    setGoalInput(formatted)
+    setGoalInput(formatNumber(e.target.value))
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
     setMessage('')
-
     const finalAmount = getEnglishNumber(amount)
-    
     if (finalAmount <= 0) {
       setMessage('لطفاً یک مبلغ معتبر وارد کنید.')
       setLoading(false)
       return
     }
-
     const gregorianDate = jalaliToGregorianDate(jalaliYear, jalaliMonth, jalaliDay)
     const year = gregorianDate.getFullYear()
     const month = String(gregorianDate.getMonth() + 1).padStart(2, '0')
     const day = String(gregorianDate.getDate()).padStart(2, '0')
     const dbDate = `${year}-${month}-${day}`
-
-    const { error } = await supabase.from('transactions').insert([
-      {
-        user_id: session.user.id,
-        amount: finalAmount,
-        type: type,
-        category: type === 'expense' ? category : 'extra',
-        description: description,
-        transaction_date: dbDate,
-      },
-    ])
-
-    if (error) {
-      setMessage('خطا: ' + error.message)
-    } else {
+    const { error } = await supabase.from('transactions').insert([{
+      user_id: session.user.id,
+      amount: finalAmount,
+      type: type,
+      category: type === 'expense' ? category : 'extra',
+      description: description,
+      transaction_date: dbDate,
+    }])
+    if (error) setMessage('خطا: ' + error.message)
+    else {
       setMessage('تراکنش با موفقیت ثبت شد! ✅')
       setAmount('')
       setDescription('')
@@ -374,19 +334,14 @@ export default function Dashboard({ session }) {
   const handleAddCategory = async (e) => {
     e.preventDefault()
     if (!newCategoryName.trim()) return
-
-    const { error } = await supabase.from('categories').insert([
-      {
-        user_id: session.user.id,
-        name: newCategoryName.trim(),
-        color: newCategoryColor,
-        type: 'expense'
-      }
-    ])
-
-    if (error) {
-      alert('خطا در ساخت دسته: ' + error.message)
-    } else {
+    const { error } = await supabase.from('categories').insert([{
+      user_id: session.user.id,
+      name: newCategoryName.trim(),
+      color: newCategoryColor,
+      type: 'expense'
+    }])
+    if (error) alert('خطا: ' + error.message)
+    else {
       setNewCategoryName('')
       setShowCategoryModal(false)
       fetchCategories()
@@ -399,19 +354,14 @@ export default function Dashboard({ session }) {
       alert('لطفاً یک مبلغ معتبر وارد کنید.')
       return
     }
-
-    const { error } = await supabase
-      .from('savings_goals')
-      .upsert({
-        user_id: session.user.id,
-        year: displayedYear,
-        month: displayedMonth,
-        target_amount: targetAmount
-      }, { onConflict: 'user_id, year, month' })
-
-    if (error) {
-      alert('خطا در ذخیره هدف: ' + error.message)
-    } else {
+    const { error } = await supabase.from('savings_goals').upsert({
+      user_id: session.user.id,
+      year: displayedYear,
+      month: displayedMonth,
+      target_amount: targetAmount
+    }, { onConflict: 'user_id, year, month' })
+    if (error) alert('خطا: ' + error.message)
+    else {
       setSavingGoal(targetAmount)
       setIsEditingGoal(false)
     }
@@ -426,65 +376,51 @@ export default function Dashboard({ session }) {
   }
 
   const handleEditAmountChange = (e) => {
-    const formatted = formatNumber(e.target.value)
-    setEditAmount(formatted)
+    setEditAmount(formatNumber(e.target.value))
   }
 
   const saveEdit = async () => {
     const finalAmount = getEnglishNumber(editAmount)
-    if (finalAmount <= 0) {
-      alert('لطفاً یک مبلغ معتبر وارد کنید.')
-      return
-    }
-
-    const { error } = await supabase
-      .from('transactions')
-      .update({
-        amount: finalAmount,
-        type: editType,
-        category: editType === 'expense' ? editCategory : 'extra',
-        description: editDescription,
-      })
-      .eq('id', editingTxId)
-
-    if (error) {
-      alert('خطا در ویرایش: ' + error.message)
-    } else {
+    if (finalAmount <= 0) return alert('مبلغ نامعتبر')
+    const { error } = await supabase.from('transactions').update({
+      amount: finalAmount,
+      type: editType,
+      category: editType === 'expense' ? editCategory : 'extra',
+      description: editDescription,
+    }).eq('id', editingTxId)
+    if (error) alert('خطا: ' + error.message)
+    else {
       setEditingTxId(null)
       fetchTransactions()
     }
   }
 
   const handleDelete = async (id) => {
-    if (window.confirm('آیا از حذف این تراکنش مطمئن هستید؟')) {
+    if (window.confirm('مطمئنید؟')) {
       const { error } = await supabase.from('transactions').delete().eq('id', id)
-      if (error) {
-        alert('خطا در حذف: ' + error.message)
-      } else {
-        fetchTransactions()
-      }
+      if (error) alert('خطا: ' + error.message)
+      else fetchTransactions()
     }
   }
 
-    const handleBackup = () => {
+  const handleBackup = () => {
     const dataStr = JSON.stringify(transactions, null, 2)
     const blob = new Blob([dataStr], { type: 'application/json' })
 
     // بررسی اینکه آیا در محیط اپلیکیشن Median هستیم یا نه
     if (window.Median && window.Median.share && window.Median.share.downloadFile) {
-      // تبدیل Blob به Base64 برای ارسال به اپلیکیشن
       const reader = new FileReader();
       reader.onload = function() {
         const base64data = reader.result;
         window.Median.share.downloadFile({
           url: base64data,
           filename: `kakeibo-backup-${new Date().toISOString().split('T')[0]}.json`,
-          open: true // این گزینه باعث می‌شود بلافاصله بعد از دانلود باز شود
+          open: true
         });
       };
       reader.readAsDataURL(blob);
     } else {
-      // کد قبلی برای مرورگر (وقتی در وب‌سایت معمولی هستیم)
+      // کد قبلی برای مرورگر
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -499,19 +435,13 @@ export default function Dashboard({ session }) {
   const handleRestore = (event) => {
     const file = event.target.files[0]
     if (!file) return
-
     const reader = new FileReader()
     reader.onload = async (e) => {
       try {
         const data = JSON.parse(e.target.result)
-        if (!Array.isArray(data)) {
-          alert('فایل نامعتبر است. باید یک آرایه از تراکنش‌ها باشد.')
-          return
-        }
-
-        if (window.confirm(`آیا از بازیابی ${data.length} تراکنش مطمئن هستید؟`)) {
+        if (!Array.isArray(data)) return alert('فایل نامعتبر')
+        if (window.confirm(`بازیابی ${data.length} تراکنش؟`)) {
           setLoading(true)
-          
           const transactionsToInsert = data.map(tx => ({
             user_id: session.user.id,
             amount: Number(tx.amount),
@@ -520,28 +450,21 @@ export default function Dashboard({ session }) {
             description: tx.description,
             transaction_date: tx.transaction_date,
           }))
-
           const { error } = await supabase.from('transactions').insert(transactionsToInsert)
-
-          if (error) {
-            alert('خطا در بازیابی: ' + error.message)
-          } else {
-            alert('بازیابی با موفقیت انجام شد!')
+          if (error) alert('خطا: ' + error.message)
+          else {
+            alert('بازیابی شد!')
             fetchTransactions()
           }
           setLoading(false)
         }
-      } catch (err) {
-        alert('خطا در خواندن فایل: ' + err.message)
-      }
+      } catch (err) { alert('خطا در خواندن فایل') }
     }
     reader.readAsText(file)
     event.target.value = null
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-  }
+  const handleLogout = async () => await supabase.auth.signOut()
 
   const getCategoryColor = (catName) => {
     const cat = categories.find(c => c.name === catName)
@@ -555,24 +478,20 @@ export default function Dashboard({ session }) {
 
   const goalProgress = savingGoal > 0 ? Math.min(100, Math.max(0, (monthlySummary.saving / savingGoal) * 100)) : 0
   const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
-  
   const userName = session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'کاربر'
 
   return (
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
-        
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
-          <h1 className="text-xl font-bold text-gray-800">
-            داشبورد مالی {userName ? `- ${userName}` : ''}
-          </h1>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 bg-white p-4 rounded-xl shadow-sm">
+          <h1 className="text-xl font-bold text-gray-800">داشبورد مالی {userName ? `- ${userName}` : ''}</h1>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-            <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg transition">دانلود بکاپ</button>
-            <label className="flex-1 sm:flex-none text-sm bg-green-50 text-green-600 hover:bg-green-100 px-3 py-2 rounded-lg transition text-center cursor-pointer">
+            <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg">دانلود بکاپ</button>
+            <label className="flex-1 sm:flex-none text-sm bg-green-50 text-green-600 hover:bg-green-100 px-3 py-2 rounded-lg text-center cursor-pointer">
               بازیابی بکاپ
               <input type="file" accept=".json" onChange={handleRestore} className="hidden" />
             </label>
-            <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 rounded-lg transition">خروج</button>
+            <button onClick={handleLogout} className="flex-1 sm:flex-none text-sm bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 rounded-lg">خروج</button>
           </div>
         </div>
 
@@ -591,14 +510,14 @@ export default function Dashboard({ session }) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <div className="flex flex-row gap-2 items-center">
+                  <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
-                  <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                  <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
                   </select>
-                  <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                  <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </div>
@@ -631,19 +550,18 @@ export default function Dashboard({ session }) {
             <div className="bg-white p-4 rounded-xl shadow-sm">
               <div className="flex flex-col gap-3">
                 <span className="font-bold text-gray-700 text-sm">مشاهده گزارش برای:</span>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                <div className="flex flex-row gap-2 items-center">
+                  <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
                   </select>
-                  <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="flex-1 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                  <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                     {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
-                  <button onClick={handleApplyFilter} className="w-full sm:w-auto bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg font-medium transition whitespace-nowrap">نمایش گزارش</button>
+                  <button onClick={handleApplyFilter} className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white px-2 py-2 rounded-lg font-medium transition text-sm whitespace-nowrap">نمایش</button>
                 </div>
               </div>
             </div>
-
-            <div className="bg-white rounded-2xl shadow-md p-6">
+            <div className="bg-white rounded-2xl shadow-md p-4">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex justify-between items-center bg-green-50 p-3 rounded-lg">
@@ -660,25 +578,13 @@ export default function Dashboard({ session }) {
                 </div>
               </div>
             </div>
-
             <div className="bg-white rounded-2xl shadow-md p-6 hidden md:block">
-              <GoalCardContent 
-                isEditingGoal={isEditingGoal}
-                setIsEditingGoal={setIsEditingGoal}
-                savingGoal={savingGoal}
-                goalInput={goalInput}
-                handleGoalInputChange={handleGoalInputChange}
-                handleSaveGoal={handleSaveGoal}
-                goalProgress={goalProgress}
-                monthlySummary={monthlySummary}
-                goalRemaining={goalRemaining}
-              />
+              <GoalCardContent isEditingGoal={isEditingGoal} setIsEditingGoal={setIsEditingGoal} savingGoal={savingGoal} goalInput={goalInput} handleGoalInputChange={handleGoalInputChange} handleSaveGoal={handleSaveGoal} goalProgress={goalProgress} monthlySummary={monthlySummary} goalRemaining={goalRemaining} />
             </div>
-
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
               {chartData.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-gray-500 text-center py-8 text-sm">هنوز هزینه‌ای در این ماه ثبت نکرده‌اید.</div>
+                <div className="flex-1 flex items-center justify-center text-gray-500 text-center py-8 text-sm">هنوز هزینه‌ای ثبت نکرده‌اید.</div>
               ) : (
                 <div className="flex-1 flex items-center justify-center" style={{ direction: 'ltr' }}>
                   <ResponsiveContainer width="100%" height={200}>
@@ -693,7 +599,6 @@ export default function Dashboard({ session }) {
                 </div>
               )}
             </div>
-
             <div className="bg-white rounded-2xl shadow-md p-6">
               <h2 className="text-lg font-bold text-gray-800 mb-4">روند سالانه (سال {displayedYear})</h2>
               <div style={{ direction: 'ltr' }}>
@@ -709,6 +614,21 @@ export default function Dashboard({ session }) {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm -mt-6 mb-4`}>
+          <div className="flex flex-col gap-3">
+            <span className="font-bold text-gray-700 text-sm">مشاهده تراکنش‌های:</span>
+            <div className="flex flex-row gap-2 items-center">
+              <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+              </select>
+              <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+              <button onClick={handleApplyFilter} className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white px-2 py-2 rounded-lg font-medium transition text-sm whitespace-nowrap">نمایش</button>
             </div>
           </div>
         </div>
@@ -780,86 +700,54 @@ export default function Dashboard({ session }) {
             </ul>
           )}
         </div>
+
+        <div className={`${activeTab === 'goal' ? 'block' : 'hidden'} md:hidden`}>
+          <GoalCardContent isEditingGoal={isEditingGoal} setIsEditingGoal={setIsEditingGoal} savingGoal={savingGoal} goalInput={goalInput} handleGoalInputChange={handleGoalInputChange} handleSaveGoal={handleSaveGoal} goalProgress={goalProgress} monthlySummary={monthlySummary} goalRemaining={goalRemaining} />
+        </div>
       </div>
 
       {showCategoryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">افزودن دسته‌بندی جدید</h3>
+            <h3 className="text-lg font-bold text-gray-800 mb-4">افزودن دسته جدید</h3>
             <form onSubmit={handleAddCategory} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">نام دسته</label>
-                <input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً سفر" />
+                <input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} required className="w-full px-4 py-2 border rounded-lg" placeholder="مثلاً سفر" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">رنگ دسته</label>
-                <input type="color" value={newCategoryColor} onChange={(e) => setNewCategoryColor(e.target.value)} className="w-full h-10 p-1 border border-gray-300 rounded-lg cursor-pointer" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">رنگ</label>
+                <input type="color" value={newCategoryColor} onChange={(e) => setNewCategoryColor(e.target.value)} className="w-full h-10 p-1 border rounded-lg cursor-pointer" />
               </div>
               <div className="flex gap-2 justify-end pt-2">
-                <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
-                <button type="button" onClick={() => setShowCategoryModal(false)} className="bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
+                <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">ذخیره</button>
+                <button type="button" onClick={() => setShowCategoryModal(false)} className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm">لغو</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* منوی کشویی از پایین (Bottom Sheet) برای هدف پس‌انداز */}
-      {showGoalSheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black bg-opacity-50 p-4">
-          <div className="bg-white rounded-t-2xl w-full max-w-md p-6 animate-slide-up relative">
-            <button onClick={() => setShowGoalSheet(false)} className="absolute top-3 left-3 text-gray-400 hover:text-gray-600">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-            <GoalCardContent 
-              isEditingGoal={isEditingGoal}
-              setIsEditingGoal={setIsEditingGoal}
-              savingGoal={savingGoal}
-              goalInput={goalInput}
-              handleGoalInputChange={handleGoalInputChange}
-              handleSaveGoal={handleSaveGoal}
-              goalProgress={goalProgress}
-              monthlySummary={monthlySummary}
-              goalRemaining={goalRemaining}
-            />
-          </div>
-        </div>
-      )}
-
       <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden p-4">
         <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
-          
-          <button onClick={() => setActiveTab('form')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl transition-all ${activeTab === 'form' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}>
+          <button onClick={() => setActiveTab('form')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl ${activeTab === 'form' ? 'bg-white/60 text-blue-600' : 'text-gray-600'}`}>
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
             <span className="text-[10px] font-bold">ثبت</span>
           </button>
-
-          <button onClick={() => setActiveTab('report')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl transition-all ${activeTab === 'report' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}>
+          <button onClick={() => setActiveTab('report')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl ${activeTab === 'report' ? 'bg-white/60 text-blue-600' : 'text-gray-600'}`}>
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
             <span className="text-[10px] font-bold">گزارش</span>
           </button>
-
-          <button onClick={() => setActiveTab('transactions')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl transition-all ${activeTab === 'transactions' ? 'bg-white/60 text-blue-600' : 'text-gray-600 hover:bg-white/40'}`}>
+          <button onClick={() => setActiveTab('transactions')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl ${activeTab === 'transactions' ? 'bg-white/60 text-blue-600' : 'text-gray-600'}`}>
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
             <span className="text-[10px] font-bold">تراکنش‌ها</span>
           </button>
-
-          <button onClick={() => setShowGoalSheet(true)} className="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600 hover:bg-white/40 transition-all">
+          <button onClick={() => setActiveTab('goal')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl ${activeTab === 'goal' ? 'bg-white/60 text-blue-600' : 'text-gray-600'}`}>
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span className="text-[10px] font-bold">هدف</span>
           </button>
         </div>
       </div>
-
-      <style>{`
-        @keyframes slide-up {
-          from { transform: translateY(100%); }
-          to { transform: translateY(0); }
-        }
-        .animate-slide-up {
-          animation: slide-up 0.3s ease-out forwards;
-        }
-      `}</style>
     </div>
   )
 }
