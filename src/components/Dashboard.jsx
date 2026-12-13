@@ -612,10 +612,8 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
           </div>
         </div>
 
-        <div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
-
-{/* نوار فیلتر تاریخ برای تب تراکنش‌ها */}
-<div className="bg-white p-4 rounded-xl shadow-sm mb-4">
+        {/* نوار فیلتر تاریخ (جدا از کادر تراکنش‌ها) */}
+<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm mb-6`}>
   <div className="flex flex-col gap-3">
     <span className="font-bold text-gray-700 text-sm">مشاهده تراکنش‌های:</span>
     <div className="flex flex-row gap-2 items-center">
@@ -643,64 +641,74 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
   </div>
 </div>
 
-          <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
-          {fetching ? (
-            <p className="text-center text-gray-500">در حال بارگذاری...</p>
-          ) : filteredTransactions.length === 0 ? (
-            <p className="text-center text-gray-500">تراکنشی ثبت نکرده‌اید.</p>
+{/* کادر اصلی لیست تراکنش‌ها */}
+<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
+  <h2 className="text-lg font-bold text-gray-800 mb-4">تراکنش‌های {months[displayedMonth - 1]} {displayedYear}</h2>
+  {fetching ? (
+    <p className="text-center text-gray-500">در حال بارگذاری لیست...</p>
+  ) : filteredTransactions.length === 0 ? (
+    <p className="text-center text-gray-500">برای این ماه تراکنشی ثبت نکرده‌اید.</p>
+  ) : (
+    <ul className="divide-y divide-gray-200">
+      {filteredTransactions.map((tx) => (
+        <li key={tx.id} className="py-3">
+          {editingTxId === tx.id ? (
+            <div className="bg-gray-50 p-4 rounded-lg flex flex-col gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select value={editType} onChange={(e) => setEditType(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
+                  <option value="expense">هزینه</option>
+                  <option value="income">درآمد</option>
+                </select>
+                <input type="text" value={editAmount} onChange={handleEditAmountChange} className="w-full px-3 py-2 border rounded-lg text-sm text-left" placeholder="مبلغ" dir="ltr" />
+                {editType === 'expense' && (
+                  <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
+                    {categories.filter(c => c.type === 'expense').map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <input type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" placeholder="توضیحات" />
+              <div className="flex gap-2 justify-end">
+                <button onClick={saveEdit} className="flex-1 sm:flex-none bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm transition">ذخیره</button>
+                <button onClick={() => setEditingTxId(null)} className="flex-1 sm:flex-none bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-lg text-sm transition">لغو</button>
+              </div>
+            </div>
           ) : (
-            <ul className="divide-y divide-gray-200">
-              {filteredTransactions.map((tx) => (
-                <li key={tx.id} className="py-3">
-                  {editingTxId === tx.id ? (
-                    <div className="bg-gray-50 p-4 rounded-lg flex flex-col gap-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <select value={editType} onChange={(e) => setEditType(e.target.value)} className="px-3 py-2 border rounded-lg text-sm">
-                          <option value="expense">هزینه</option>
-                          <option value="income">درآمد</option>
-                        </select>
-                        <input type="text" value={editAmount} onChange={handleEditAmountChange} className="px-3 py-2 border rounded-lg text-sm text-left" placeholder="مبلغ" dir="ltr" />
-                        {editType === 'expense' && (
-                          <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="px-3 py-2 border rounded-lg text-sm">
-                            {categories.filter(c => c.type === 'expense').map(c => (<option key={c.id} value={c.name}>{c.name}</option>))}
-                          </select>
-                        )}
-                      </div>
-                      <input type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="px-3 py-2 border rounded-lg text-sm" placeholder="توضیحات" />
-                      <div className="flex gap-2 justify-end">
-                        <button onClick={saveEdit} className="bg-green-500 text-white px-4 py-2 rounded-lg text-sm">ذخیره</button>
-                        <button onClick={() => setEditingTxId(null)} className="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm">لغو</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                      <div className="flex-1 w-full">
-                        <p className="font-medium text-gray-800 text-sm">{tx.description || 'بدون توضیحات'}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: getCategoryColor(tx.category) }}></span>
-                          <p className="text-xs text-gray-500">{tx.type === 'expense' ? tx.category : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between w-full sm:w-auto gap-2 mt-2 sm:mt-0">
-                        <div className="flex items-center gap-2">
-                          <button onClick={() => startEdit(tx)} className="text-blue-500 p-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                          </button>
-                          <button onClick={() => handleDelete(tx.id)} className="text-red-500 p-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                          </button>
-                        </div>
-                        <div dir="ltr" className={`font-bold text-sm ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
-                          {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+              <div className="flex-1 w-full sm:w-auto">
+                <p className="font-medium text-gray-800 text-sm">{tx.description || 'بدون توضیحات'}</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: getCategoryColor(tx.category) }}></span>
+                  <p className="text-xs text-gray-500">{tx.type === 'expense' ? tx.category : 'درآمد'} • {formatDate(tx.transaction_date)}</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between w-full sm:w-auto gap-2 mt-2 sm:mt-0">
+                <div className="flex items-center gap-2">
+                  <button onClick={() => startEdit(tx)} className="text-blue-500 hover:text-blue-700 p-1" title="ویرایش">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button onClick={() => handleDelete(tx.id)} className="text-red-500 hover:text-red-700 p-1" title="حذف">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div dir="ltr" className={`font-bold flex items-center text-sm ${tx.type === 'expense' ? 'text-red-500' : 'text-green-500'}`}>
+                  {tx.type === 'expense' ? '-' : '+'}{Number(tx.amount).toLocaleString('fa-IR')} تومان
+                </div>
+              </div>
+            </div>
           )}
-        </div>
+        </li>
+      ))}
+    </ul>
+  )}
+</div>
 
         <div className={`${activeTab === 'goal' ? 'block' : 'hidden'} md:hidden`}>
           <GoalCardContent isEditingGoal={isEditingGoal} setIsEditingGoal={setIsEditingGoal} savingGoal={savingGoal} goalInput={goalInput} handleGoalInputChange={handleGoalInputChange} handleSaveGoal={handleSaveGoal} goalProgress={goalProgress} monthlySummary={monthlySummary} goalRemaining={goalRemaining} />
