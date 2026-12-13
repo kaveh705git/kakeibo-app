@@ -489,8 +489,16 @@ export default function Dashboard({ session }) {
   const userName = session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'کاربر'
 
   // نمایش صفحه حساب کاربری در صورت انتخاب
-  if (showAccount) {
-    return <Account session={session} onLogout={handleLogout} handleBackup={handleBackup} handleRestore={handleRestore} onBack={() => setShowAccount(false)} />
+    if (showAccount) {
+    return <Account 
+      session={session} 
+      onLogout={handleLogout} 
+      handleBackup={handleBackup} 
+      handleRestore={handleRestore} 
+      onBack={() => setShowAccount(false)} 
+      setActiveTab={setActiveTab}
+      setShowAccount={setShowAccount}
+    />
   }
 
   return (

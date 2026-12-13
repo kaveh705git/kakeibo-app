@@ -5,7 +5,10 @@ export default function Account({
   session, 
   onLogout, 
   handleBackup, 
-  handleRestore 
+  handleRestore, 
+  onBack,
+  setActiveTab,
+  setShowAccount
 }) {
   const [fullName, setFullName] = useState(session?.user?.user_metadata?.full_name || '')
   const [newPassword, setNewPassword] = useState('')
@@ -51,8 +54,14 @@ export default function Account({
     setLoadingPassword(false)
   }
 
+  // تابع برای بازگشت به تب مورد نظر
+  const goToTab = (tab) => {
+    setActiveTab(tab)
+    setShowAccount(false)
+  }
+
   return (
-    <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
+    <div className="min-h-screen bg-gray-100 pb-24 pt-8 px-4">
       <div className="max-w-md mx-auto space-y-6">
         
         {/* کارت اطلاعات حساب */}
@@ -146,6 +155,32 @@ export default function Account({
           خروج از حساب کاربری
         </button>
 
+      </div>
+
+      {/* منوی شیشه‌ای پایین صفحه */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden p-4">
+        <div className="bg-white/30 backdrop-blur-lg border border-white/50 rounded-2xl shadow-lg flex justify-around items-center p-2">
+          <button onClick={() => goToTab('form')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+            <span className="text-[10px] font-bold">ثبت</span>
+          </button>
+          <button onClick={() => goToTab('report')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
+            <span className="text-[10px] font-bold">گزارش</span>
+          </button>
+          <button onClick={() => goToTab('transactions')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+            <span className="text-[10px] font-bold">تراکنش‌ها</span>
+          </button>
+          <button onClick={() => goToTab('goal')} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl text-gray-600`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <span className="text-[10px] font-bold">هدف</span>
+          </button>
+          <button onClick={() => setShowAccount(true)} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl bg-white/60 text-blue-600`}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+            <span className="text-[10px] font-bold">حساب</span>
+          </button>
+        </div>
       </div>
     </div>
   )
