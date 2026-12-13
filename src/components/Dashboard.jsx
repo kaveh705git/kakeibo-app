@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { toJalaali, toGregorian } from 'jalaali-js'
-import Account from './Account' // اضافه کردن ایمپورت صفحه حساب
+import Account from './Account'
 
 const months = [
   "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -13,15 +13,22 @@ const GoalCardContent = ({
   isEditingGoal, setIsEditingGoal, 
   savingGoal, goalInput, handleGoalInputChange, 
   handleSaveGoal, goalProgress, monthlySummary, 
-  goalRemaining 
+  goalRemaining, onDeleteGoal 
 }) => (
   <div className="bg-white rounded-2xl shadow-md p-6">
     <div className="flex justify-between items-center mb-4">
       <h2 className="text-lg font-bold text-gray-800">هدف پس‌انداز این ماه</h2>
       {!isEditingGoal && (
-        <button onClick={() => { setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
-          {savingGoal > 0 ? 'ویرایش' : 'تعیین هدف'}
-        </button>
+        <div className="flex gap-3 items-center">
+          {savingGoal > 0 && (
+            <button onClick={onDeleteGoal} className="text-xs text-red-500 hover:text-red-700">
+              حذف
+            </button>
+          )}
+          <button onClick={() => { setIsEditingGoal(true) }} className="text-xs text-blue-600 hover:text-blue-800">
+            {savingGoal > 0 ? 'ویرایش' : 'تعیین هدف'}
+          </button>
+        </div>
       )}
     </div>
     
@@ -104,9 +111,7 @@ export default function Dashboard({ session }) {
   const [editDescription, setEditDescription] = useState('')
 
   const [activeTab, setActiveTab] = useState('form')
-  
-  // استیت جدید برای نمایش صفحه حساب کاربری
-  const [showAccount, setShowAccount] = useState(false) 
+  const [showAccount, setShowAccount] = useState(false)
 
   const jalaliToGregorianDate = (jy, jm, jd) => {
     const g = toGregorian(jy, jm, jd)
@@ -371,6 +376,24 @@ export default function Dashboard({ session }) {
     }
   }
 
+  const handleDeleteGoal = async () => {
+    if (window.confirm('آیا از حذف هدف پس‌انداز این ماه مطمئن هستید؟')) {
+      const { error } = await supabase
+        .from('savings_goals')
+        .delete()
+        .eq('user_id', session.user.id)
+        .eq('year', displayedYear)
+        .eq('month', displayedMonth)
+
+      if (error) {
+        alert('خطا در حذف هدف: ' + error.message)
+      } else {
+        setSavingGoal(0)
+        setIsEditingGoal(false)
+      }
+    }
+  }
+
   const startEdit = (tx) => {
     setEditingTxId(tx.id)
     setEditAmount(Number(tx.amount).toLocaleString('fa-IR'))
@@ -488,8 +511,7 @@ export default function Dashboard({ session }) {
   const goalRemaining = Math.max(0, savingGoal - monthlySummary.saving)
   const userName = session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'کاربر'
 
-  // نمایش صفحه حساب کاربری در صورت انتخاب
-    if (showAccount) {
+  if (showAccount) {
     return <Account 
       session={session} 
       onLogout={handleLogout} 
@@ -592,7 +614,18 @@ export default function Dashboard({ session }) {
               </div>
             </div>
             <div className="bg-white rounded-2xl shadow-md p-6 hidden md:block">
-              <GoalCardContent isEditingGoal={isEditingGoal} setIsEditingGoal={setIsEditingGoal} savingGoal={savingGoal} goalInput={goalInput} handleGoalInputChange={handleGoalInputChange} handleSaveGoal={handleSaveGoal} goalProgress={goalProgress} monthlySummary={monthlySummary} goalRemaining={goalRemaining} />
+              <GoalCardContent 
+                isEditingGoal={isEditingGoal} 
+                setIsEditingGoal={setIsEditingGoal} 
+                savingGoal={savingGoal} 
+                goalInput={goalInput} 
+                handleGoalInputChange={handleGoalInputChange} 
+                handleSaveGoal={handleSaveGoal} 
+                goalProgress={goalProgress} 
+                monthlySummary={monthlySummary} 
+                goalRemaining={goalRemaining} 
+                onDeleteGoal={handleDeleteGoal}
+              />
             </div>
             <div className="bg-white rounded-2xl shadow-md p-6 flex flex-col">
               <h2 className="text-lg font-bold text-gray-800 mb-4">گزارش هزینه‌ها</h2>
@@ -715,7 +748,18 @@ export default function Dashboard({ session }) {
         </div>
 
         <div className={`${activeTab === 'goal' ? 'block' : 'hidden'} md:hidden`}>
-          <GoalCardContent isEditingGoal={isEditingGoal} setIsEditingGoal={setIsEditingGoal} savingGoal={savingGoal} goalInput={goalInput} handleGoalInputChange={handleGoalInputChange} handleSaveGoal={handleSaveGoal} goalProgress={goalProgress} monthlySummary={monthlySummary} goalRemaining={goalRemaining} />
+          <GoalCardContent 
+            isEditingGoal={isEditingGoal} 
+            setIsEditingGoal={setIsEditingGoal} 
+            savingGoal={savingGoal} 
+            goalInput={goalInput} 
+            handleGoalInputChange={handleGoalInputChange} 
+            handleSaveGoal={handleSaveGoal} 
+            goalProgress={goalProgress} 
+            monthlySummary={monthlySummary} 
+            goalRemaining={goalRemaining} 
+            onDeleteGoal={handleDeleteGoal}
+          />
         </div>
       </div>
 
