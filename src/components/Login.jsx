@@ -63,6 +63,16 @@ export default function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
+
+                {/* لوگو و نام برند */}
+        <div className="flex flex-col items-center mb-6">
+          <img 
+            src="/logo.png" 
+            alt="لوگو" 
+            className="w-24 h-24 object-contain mb-2" 
+          />
+          <p className="text-sm text-gray-500 font-medium">ساخته شده توسط کاوه</p>
+        </div>
         
         {/* --- حالت ورود --- */}
         {view === 'login' && (
