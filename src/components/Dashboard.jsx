@@ -422,7 +422,7 @@ export default function Dashboard({ session }) {
       .from('backups')
       .getPublicUrl(fileName)
 
-    const downloadUrl = urlData.publicUrl
+    const downloadUrl = urlData.publicUrl + '?download'
 
     // ۳. ارسال لینک به اپلیکیشن Median برای دانلود در گوشی
     if (window.Median && window.Median.share && window.Median.share.downloadFile) {
