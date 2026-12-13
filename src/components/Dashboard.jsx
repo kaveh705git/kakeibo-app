@@ -555,7 +555,7 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
     </div>
   </div>
 </div>
-            <div className="bg-white rounded-2xl shadow-md p-6">
+            <div className="bg-white rounded-2xl shadow-md p-4">
               <h2 className="text-lg font-bold text-gray-800 mb-4">خلاصه وضعیت</h2>
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex justify-between items-center bg-green-50 p-3 rounded-lg">
