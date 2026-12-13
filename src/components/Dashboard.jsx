@@ -492,19 +492,20 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
                 <input type="text" value={amount} onChange={handleAmountChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg text-left" placeholder="مثلاً ۵۰,۰۰۰" dir="ltr" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border rounded-lg">
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                  <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border rounded-lg">
-                    {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-                  </select>
-                  <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-full sm:flex-1 px-2 py-2 border rounded-lg">
-                    {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                </div>
-              </div>
+                <div>
+  <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
+  <div className="flex flex-row gap-2 items-center">
+    <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+      {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
+    </select>
+    <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+      {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+    </select>
+    <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+      {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+    </select>
+  </div>
+</div>
               {type === 'expense' && (
                 <div>
                   <div className="flex justify-between items-center mb-1">
