@@ -467,7 +467,7 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
   return (
     <div className="min-h-screen bg-gray-100 pb-24 md:pb-8 pt-8 px-4">
       <div className="max-w-4xl mx-auto">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-4 rounded-xl shadow-sm">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 bg-white p-4 rounded-xl shadow-sm">
           <h1 className="text-xl font-bold text-gray-800">داشبورد مالی {userName ? `- ${userName}` : ''}</h1>
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <button onClick={handleBackup} className="flex-1 sm:flex-none text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-lg">دانلود بکاپ</button>
@@ -613,7 +613,7 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
         </div>
 
         {/* نوار فیلتر تاریخ (جدا از کادر تراکنش‌ها) */}
-<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm mt-2 mb-6`}>
+<div className={`${activeTab === 'transactions' ? 'block' : 'hidden'} md:block bg-white p-4 rounded-xl shadow-sm mt-0 mb-6`}>
   <div className="flex flex-col gap-3">
     <span className="font-bold text-gray-700 text-sm">مشاهده تراکنش‌های:</span>
     <div className="flex flex-row gap-2 items-center">
