@@ -480,54 +480,55 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <div className={`${activeTab === 'form' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
-            <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setType('expense')} className={`flex-1 py-2 rounded-lg font-medium ${type === 'expense' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600'}`}>هزینه</button>
-                <button type="button" onClick={() => setType('income')} className={`flex-1 py-2 rounded-lg font-medium ${type === 'income' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-600'}`}>درآمد</button>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">مبلغ</label>
-                <input type="text" value={amount} onChange={handleAmountChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg text-left" placeholder="مثلاً ۵۰,۰۰۰" dir="ltr" />
-              </div>
-              <div>
-                <div>
-               <div>
-  <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
-  <div className="flex flex-row gap-2 items-center">
-    <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-      {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
-    </select>
-    <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-      {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-    </select>
-    <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-      {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
-    </select>
-  </div>
+          
+             <div className={`${activeTab === 'form' ? 'block' : 'hidden'} md:block bg-white rounded-2xl shadow-md p-6`}>
+  <h2 className="text-lg font-bold text-gray-800 mb-4">ثبت تراکنش جدید</h2>
+  <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="flex gap-2">
+      <button type="button" onClick={() => setType('expense')} className={`flex-1 py-2 rounded-lg font-medium transition ${type === 'expense' ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>هزینه</button>
+      <button type="button" onClick={() => setType('income')} className={`flex-1 py-2 rounded-lg font-medium transition ${type === 'income' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>درآمد</button>
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">مبلغ</label>
+      <input type="text" value={amount} onChange={handleAmountChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-left" placeholder="مثلاً ۵۰,۰۰۰" dir="ltr" />
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
+      <div className="flex flex-row gap-2 items-center">
+        <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
+        </select>
+        <select value={jalaliMonth} onChange={(e) => setJalaliMonth(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+        </select>
+        <select value={jalaliYear} onChange={(e) => setJalaliYear(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          {Array.from({ length: 50 }, (_, i) => 1400 + i).map(y => <option key={y} value={y}>{y}</option>)}
+        </select>
+      </div>
+    </div>
+
+    {type === 'expense' && (
+      <div>
+        <div className="flex justify-between items-center mb-1">
+          <label className="block text-sm font-medium text-gray-700">دسته کاکیبو</label>
+          <button type="button" onClick={() => setShowCategoryModal(true)} className="text-xs text-blue-600 hover:text-blue-800">+ افزودن دسته جدید</button>
+        </div>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+          {categories.filter(c => c.type === 'expense').map(c => (
+            <option key={c.id} value={c.name}>{c.name}</option>
+          ))}
+        </select>
+      </div>
+    )}
+
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">توضیحات (اختیاری)</label>
+      <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثلاً خرید نان" />
+    </div>
+    <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50">{loading ? 'در حال ثبت...' : 'ثبت تراکنش'}</button>
+  </form>
+  {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
 </div>
-              {type === 'expense' && (
-                <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <label className="block text-sm font-medium text-gray-700">دسته کاکیبو</label>
-                    <button type="button" onClick={() => setShowCategoryModal(true)} className="text-xs text-blue-600">+ افزودن دسته جدید</button>
-                  </div>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-4 py-2 border rounded-lg">
-                    {categories.filter(c => c.type === 'expense').map(c => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">توضیحات (اختیاری)</label>
-                <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-4 py-2 border rounded-lg" placeholder="مثلاً خرید نان" />
-              </div>
-              <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg disabled:opacity-50">{loading ? 'در حال ثبت...' : 'ثبت تراکنش'}</button>
-            </form>
-            {message && <div className="mt-4 p-3 bg-gray-50 rounded-lg text-center text-sm text-gray-700">{message}</div>}
-          </div>
 
           <div className={`${activeTab === 'report' ? 'block' : 'hidden'} md:block space-y-6`}>
             <div className="bg-white p-4 rounded-xl shadow-sm">
