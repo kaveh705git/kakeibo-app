@@ -493,6 +493,7 @@ const userName = session?.user?.user_metadata?.full_name || session?.user?.email
               </div>
               <div>
                 <div>
+               <div>
   <label className="block text-sm font-medium text-gray-700 mb-1">تاریخ</label>
   <div className="flex flex-row gap-2 items-center">
     <select value={jalaliDay} onChange={(e) => setJalaliDay(parseInt(e.target.value))} className="w-1/3 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
